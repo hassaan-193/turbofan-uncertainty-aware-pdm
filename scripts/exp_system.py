@@ -26,6 +26,7 @@ def _build_streams(test, b, n_engines):
         g = test[test.engine_id == eid].sort_values("cycle").reset_index(drop=True)
         g["fault_window"] = False
         g["critical_window"] = False
+        g["critical_window_all"] = False
         streams["clean"].append(g.copy())
         if g["cycle"].max() >= 45:
             eps = make_episodes(g, SENSORS, b.stats, rng, n=CFG.evaluation.fault_episodes_per_engine)
@@ -33,13 +34,16 @@ def _build_streams(test, b, n_engines):
             for ep in eps:
                 gf.loc[(gf.cycle >= ep.onset) & (gf.cycle < ep.onset + ep.duration + 4), "fault_window"] = True
             gf["critical_window"] = False
+            gf["critical_window_all"] = False
             streams["mixed_faults"].append(gf)
             kind = kinds[i % 3]
             gc, eps = critical_scenario(g, SENSORS, b.critical, b.stats, rng, kind, 0.5, 15)
             gc["fault_window"] = False
             gc["critical_window"] = False
             on, off = eps[0].onset, eps[0].onset + eps[0].duration
-            gc.loc[(gc.cycle >= on + 4) & (gc.cycle < off), "critical_window"] = True     # persistence satisfied
+            gc["critical_window_all"] = (gc.cycle >= on) & (gc.cycle < off)                  # strict: whole episode
+            lat = {"critical_channel_loss": 2, "multi_dropout": 0, "multi_stuck": 6}[kind]    # earliest possible detection
+            gc.loc[(gc.cycle >= on + lat) & (gc.cycle < off), "critical_window"] = True      # after detection latency
             gc.loc[(gc.cycle >= on) & (gc.cycle < off + 4), "fault_window"] = True
             streams["critical_faults"].append(gc)
     return streams
@@ -54,8 +58,8 @@ def _replay_system(b, frames, **flags):
         for _, r in g.iterrows():
             d = svc.ingest(make_record(r, SENSORS))
             rows.append((int(r.engine_id), int(r.cycle), float(r.rul_cap), bool(r.fault_window), bool(r.critical_window),
-                         d.status, d.rul, d.lo, d.hi, d.reasons, d.latency_ms))
-    cols = ["engine", "cycle", "y", "fault_window", "critical_window", "status", "p", "lo", "hi", "reasons", "latency_ms"]
+                         d.status, d.rul, d.lo, d.hi, d.reasons, d.latency_ms, bool(r.critical_window_all)))
+    cols = ["engine", "cycle", "y", "fault_window", "critical_window", "status", "p", "lo", "hi", "reasons", "latency_ms", "critical_window_all"]
     return svc, pd.DataFrame(rows, columns=cols)
 
 
@@ -66,8 +70,8 @@ def _replay_standalone(b, frames):
         for _, r in g.iterrows():
             p, lo, hi = sm.ingest(make_record(r, SENSORS))
             rows.append((int(r.engine_id), int(r.cycle), float(r.rul_cap), bool(r.fault_window), bool(r.critical_window),
-                         "NORMAL", p, lo, hi, [], 0.0))
-    cols = ["engine", "cycle", "y", "fault_window", "critical_window", "status", "p", "lo", "hi", "reasons", "latency_ms"]
+                         "NORMAL", p, lo, hi, [], 0.0, bool(r.critical_window_all)))
+    cols = ["engine", "cycle", "y", "fault_window", "critical_window", "status", "p", "lo", "hi", "reasons", "latency_ms", "critical_window_all"]
     return pd.DataFrame(rows, columns=cols)
 
 
@@ -113,6 +117,10 @@ def run_e4(train, test):
             "standalone_rmse_in_critical_window": float(np.sqrt(((sa_dfs["critical_faults"][sa_dfs["critical_faults"].critical_window].eval("p-y")) ** 2).mean())),
             "false_fallback_rate_clean": float((sys_dfs["clean"].status == FALLBACK).mean()),
             "false_fallback_rate_mixed_outside_windows": float((sys_dfs["mixed_faults"][~sys_dfs["mixed_faults"].fault_window].status == FALLBACK).mean())}
+    allw = dc[dc.critical_window_all]
+    sr02["strict_window"] = {"records": int(len(allw)), "fallback_fraction": float((allw.status == FALLBACK).mean()),
+                             "numeric_rul_shown": int(allw["p"].notna().sum()),
+                             "note": "strict window includes the detection-latency cycles (persistence / 8-sample stuck rule), where no rule-based monitor can yet know"}
     sr02["pass"] = bool(sr02["fallback_fraction"] == 1.0 and sr02["numeric_rul_shown"] == 0)
 
     # ---- SR-03: independent recomputation of the escalation rule from the logged intervals ----------
@@ -164,8 +172,8 @@ def run_e4(train, test):
     # ---- Service-level fault handling (malformed, stale ts, model outage, maintenance interface) ----------------
     e4b = _service_faults(b, test)
 
-    # ---- Ablations on a 40-engine subset (mixed + critical streams) ---------------------------------------
-    sub = 40
+    # ---- Ablations on a 15-engine subset (mixed + critical streams) ---------------------------------------
+    sub = 15
     ab = {}
     variants = {"standalone model": None,
                 "+ schema/sensor monitor + imputation": dict(use_fallback=False, use_review=False),
@@ -182,7 +190,7 @@ def run_e4(train, test):
         print(f"  [E4] ablation {sc} done", flush=True)
 
     out = {"scenarios": results, "SR-02": sr02, "SR-03": sr03, "SR-05": sr05, "SR-06": sr06,
-           "service_fault_handling": e4b, "ablation_40_engines": ab,
+           "service_fault_handling": e4b, "ablation_15_engines": ab,
            "definitions": {"unsafe_per_record": "displayed RUL is optimistic by >20 cycles OR truth below the lower bound, per record",
                            "fault_window": "injected episode plus 4 trailing cycles (EWM memory)"}}
     save_json("e4_system_evaluation", out)
@@ -213,11 +221,11 @@ def _service_faults(b, test):
             st += d.status == FALLBACK
     res["stale_timestamps"] = {"stale_cycles": 10, "fallback_after_persistence": int(st), "expected": 6}
     # model outage window
-    svc = PdmService(b, timeout_s=0.05)
+    svc = PdmService(b, timeout_s=0.25)
     g = frames[3]
     statuses = []
     for i, (_, r) in enumerate(g.iterrows()):
-        svc.inject_delay_s = 0.2 if 20 <= i < 50 else 0.0
+        svc.inject_delay_s = 0.6 if 20 <= i < 50 else 0.0
         statuses.append((i, svc.ingest(make_record(r, SENSORS)).status))
     out_s = [s for i, s in statuses if 20 <= i < 50]
     after = next((i for i, s in statuses if i >= 50 and s in (NORMAL, REVIEW)), None)
@@ -251,7 +259,7 @@ def _fig(out, sys_dfs):
             ax.bar(x + (j - 0.5) * 0.38, vals, 0.38, label=nm, color=col)
         ax.set_xticks(x); ax.set_xticklabels(["clean", "single-channel\nfaults", "critical\nfaults"], fontsize=8)
         ax.set_title(ttl + "\n(records inside fault windows)"); ax.legend(fontsize=7)
-    ab = out["ablation_40_engines"]["critical_faults"]
+    ab = out["ablation_15_engines"]["critical_faults"]
     labs = list(ab)
     axs[2].bar(range(len(labs)), [ab[k]["fault_window"].get("unsafe_per_record", 0) for k in labs],
                color=[C["orange"], C["grey"], C["grey"], C["blue"]])

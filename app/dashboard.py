@@ -77,7 +77,7 @@ def replay(engine_id: int, scenario: str, seed: int):
 def page_replay():
     _, test, b = load()
     c1, c2, c3 = st.columns([1, 2, 1])
-    eng = c1.selectbox("Test engine", sorted(test.engine_id.unique()), index=33)
+    eng = c1.selectbox("Test engine", sorted(int(e) for e in test.engine_id.unique()), index=33)
     scen = c2.radio("Scenario", ["clean", "single-channel faults", "critical sensor dropout", "critical channel stuck"], horizontal=True)
     seed = c3.number_input("Fault seed", 0, 99, 1)
     df = replay(int(eng), scen, int(seed))
@@ -110,14 +110,14 @@ def page_replay():
     ax[0].set_ylabel("RUL (cycles)")
     st.pyplot(fig)
     with st.expander("Per-cycle decision log"):
-        st.dataframe(d.tail(40)[["cycle", "status", "rul", "lo", "hi", "reasons", "faults", "latency_ms"]], use_container_width=True)
+        st.dataframe(d.tail(40)[["cycle", "status", "rul", "lo", "hi", "reasons", "faults", "latency_ms"]], width="stretch")
 
 
 def fleet_service():
     if "fleet" not in st.session_state:
         _, test, b = load()
         svc = PdmService(b)
-        for e in sorted(test.engine_id.unique())[:25]:
+        for e in sorted(test.engine_id.unique())[:10]:
             g = test[test.engine_id == e].sort_values("cycle")
             for _, r in g.iterrows():
                 svc.ingest(rec(r))
@@ -127,16 +127,16 @@ def fleet_service():
 
 def page_queue():
     svc = fleet_service()
-    st.caption("25 test engines replayed to their final observed cycle. One open case per engine, FALLBACK cases first.")
+    st.caption("10 test engines replayed to their final observed cycle. One open case per engine, FALLBACK cases first.")
     role = st.selectbox("Acting as role", list(PERMISSIONS), index=1)
     cases = svc.queue.cases()
     df = pd.DataFrame(cases)
     if df.empty:
         st.info("No cases."); return
     df["reasons"] = df["reasons"].apply(", ".join)
-    st.dataframe(df[["case_id", "engine_id", "kind", "status", "priority", "reasons", "created_cycle", "last_cycle", "actor", "note"]], use_container_width=True)
+    st.dataframe(df[["case_id", "engine_id", "kind", "status", "priority", "reasons", "created_cycle", "last_cycle", "actor", "note"]], width="stretch")
     c1, c2, c3, c4 = st.columns([1, 2, 2, 1])
-    cid = c1.selectbox("Case", df.case_id)
+    cid = c1.selectbox("Case", [int(c) for c in df.case_id])
     action = c2.selectbox("Action", ["acknowledge", "request_inspection", "refer_safety", "close_case"])
     note = c3.text_input("Note")
     if c4.button("Apply"):

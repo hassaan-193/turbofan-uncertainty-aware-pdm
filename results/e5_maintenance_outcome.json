@@ -1,0 +1,60 @@
+{
+  "risk_lower_bound": 30,
+  "persistence": 3,
+  "n_engine_runs": 100,
+  "policies": {
+    "point GBR only": {
+      "alerted_fraction": 1.0,
+      "missed_or_late_lt5_cycles": 0.0,
+      "lead_time_median": 25.0,
+      "lead_time_p10": 20.9,
+      "lead_time_p90": 34.10000000000001,
+      "premature_gt_80_cycles": 0.0,
+      "mean_wasted_life_cycles": 26.08
+    },
+    "system (CQR lower bound)": {
+      "alerted_fraction": 1.0,
+      "missed_or_late_lt5_cycles": 0.0,
+      "lead_time_median": 35.0,
+      "lead_time_p10": 26.9,
+      "lead_time_p90": 50.400000000000034,
+      "premature_gt_80_cycles": 0.0,
+      "mean_wasted_life_cycles": 37.1
+    },
+    "threshold/trend rule": {
+      "alerted_fraction": 1.0,
+      "missed_or_late_lt5_cycles": 0.0,
+      "lead_time_median": 18.0,
+      "lead_time_p10": 13.0,
+      "lead_time_p90": 23.10000000000001,
+      "premature_gt_80_cycles": 0.0,
+      "mean_wasted_life_cycles": 18.12
+    }
+  },
+  "fixed_schedule": {
+    "no failures (min life)": {
+      "schedule": 128,
+      "failure_rate": 0.0,
+      "mean_wasted_cycles": 79.49
+    },
+    "5% failures": {
+      "schedule": 146,
+      "failure_rate": 0.05,
+      "mean_wasted_cycles": 62.03
+    },
+    "10% failures": {
+      "schedule": 154,
+      "failure_rate": 0.09,
+      "mean_wasted_cycles": 54.65
+    }
+  },
+  "life_stats": {
+    "min": 128,
+    "median": 199.0,
+    "max": 362
+  },
+  "benefit": {
+    "wasted_life_vs_no_failure_schedule_cycles": 42.38999999999999,
+    "relative_waste_reduction": 0.5332746257390866
+  }
+}

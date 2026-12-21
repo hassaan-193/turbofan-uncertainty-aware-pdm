@@ -1,0 +1,122 @@
+{
+  "by_stage": {
+    "0-30": {
+      "n": 307.0,
+      "rmse": 5.7077,
+      "picp": 0.8788,
+      "mpiw": 62.1414,
+      "lower_violation": 0.1212,
+      "upper_violation": 0.0
+    },
+    "100-125": {
+      "n": 9969.0,
+      "rmse": 9.7096,
+      "picp": 0.9336,
+      "mpiw": 21.9369,
+      "lower_violation": 0.0085,
+      "upper_violation": 0.0579
+    },
+    "30-60": {
+      "n": 894.0,
+      "rmse": 10.1551,
+      "picp": 0.8268,
+      "mpiw": 55.6234,
+      "lower_violation": 0.1732,
+      "upper_violation": 0.0
+    },
+    "60-100": {
+      "n": 1926.0,
+      "rmse": 15.7294,
+      "picp": 0.8236,
+      "mpiw": 46.801,
+      "lower_violation": 0.1683,
+      "upper_violation": 0.0081
+    }
+  },
+  "by_lifetime": {
+    "long-lived": {
+      "rmse": 12.736,
+      "rmse_last": 16.8156,
+      "picp": 0.8749,
+      "mpiw": 30.0285,
+      "lower_violation": 0.0,
+      "upper_violation": 0.1251
+    },
+    "medium": {
+      "rmse": 7.2925,
+      "rmse_last": 9.3604,
+      "picp": 0.9833,
+      "mpiw": 29.0955,
+      "lower_violation": 0.0059,
+      "upper_violation": 0.0107
+    },
+    "short-lived": {
+      "rmse": 11.4947,
+      "rmse_last": 11.1862,
+      "picp": 0.8696,
+      "mpiw": 27.4499,
+      "lower_violation": 0.128,
+      "upper_violation": 0.0024
+    }
+  },
+  "by_stage_mondrian": {
+    "0-30": {
+      "n": 307.0,
+      "rmse": 5.7077,
+      "picp": 0.8749,
+      "mpiw": 19.7086,
+      "lower_violation": 0.1173,
+      "upper_violation": 0.0078
+    },
+    "100-125": {
+      "n": 9969.0,
+      "rmse": 9.7096,
+      "picp": 0.9398,
+      "mpiw": 21.372,
+      "lower_violation": 0.0116,
+      "upper_violation": 0.0487
+    },
+    "30-60": {
+      "n": 894.0,
+      "rmse": 10.1551,
+      "picp": 0.8362,
+      "mpiw": 36.667,
+      "lower_violation": 0.1447,
+      "upper_violation": 0.019
+    },
+    "60-100": {
+      "n": 1926.0,
+      "rmse": 15.7294,
+      "picp": 0.821,
+      "mpiw": 48.512,
+      "lower_violation": 0.1604,
+      "upper_violation": 0.0186
+    }
+  },
+  "by_lifetime_mondrian": {
+    "long-lived": {
+      "rmse": 12.736,
+      "rmse_last": 16.8156,
+      "picp": 0.89,
+      "mpiw": 29.514,
+      "lower_violation": 0.0,
+      "upper_violation": 0.11
+    },
+    "medium": {
+      "rmse": 7.2925,
+      "rmse_last": 9.3604,
+      "picp": 0.9831,
+      "mpiw": 25.6219,
+      "lower_violation": 0.0051,
+      "upper_violation": 0.0118
+    },
+    "short-lived": {
+      "rmse": 11.4947,
+      "rmse_last": 11.1862,
+      "picp": 0.8695,
+      "mpiw": 24.0909,
+      "lower_violation": 0.1263,
+      "upper_violation": 0.0042
+    }
+  }
+}

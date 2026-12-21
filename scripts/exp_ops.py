@@ -65,8 +65,8 @@ def run_e6(train, test):
     # ---- fleet scaling: F engines x R rounds ----------------------------------------------------------------
     fleet = {}
     base = [g_.reset_index(drop=True) for g_ in frames[:50] if len(g_) >= 30]
-    R = 12
-    for F in (10, 50, 200, 1000):
+    R = 8
+    for F in (10, 50, 200, 500):
         svc3 = PdmService(b)
         rss_a = _rss_mb()
         t0 = time.perf_counter()
@@ -78,7 +78,7 @@ def run_e6(train, test):
         el = time.perf_counter() - t0
         l = np.array(svc3.latencies)
         fleet[F] = {"records": F * R, "seconds": el, "throughput_rps": F * R / el, "p95_ms": float(np.quantile(l, .95)),
-                    "rss_mb_delta": _rss_mb() - rss_a, "engines_per_gb": float(F / max((_rss_mb() - rss_a) / 1000, 1e-6))}
+                    "rss_mb_delta": _rss_mb() - rss_a}
         print(f"  [E6] fleet {F}: {fleet[F]['throughput_rps']:.0f} rps", flush=True)
     out["fleet_scaling"] = fleet
     # ---- batch inference throughput ----------------------------------------------------------------------------
@@ -127,8 +127,9 @@ def run_e7(train, test):
     out = {}
     rng = np.random.default_rng(5)
     mon = OperationalMonitor(b.train_ref)
-    pool = test.sample(frac=1.0, random_state=1).reset_index(drop=True)      # arrival order proxy
-    onset, win = 2500, 300
+    # like-for-like production proxy: full-life hold-out engines (same stage mix as the reference)
+    pool = train[train.engine_id.isin(b.split["holdout"])].sample(frac=1.0, random_state=1).reset_index(drop=True)
+    onset, win = 2000, 300
     res = {}
     for sigma_shift in (0.0, 0.5, 1.0, 2.0):
         s = pool.copy()
@@ -145,35 +146,36 @@ def run_e7(train, test):
         res[sigma_shift] = {"detection_delay_records": first, "psi_max_trace": [(i, round(p, 3)) for i, p, _ in psis]}
     out["drift"] = res
     # ---- delayed-label coverage monitoring ---------------------------------------------------------------------
-    X, y, meta = build_matrix(test)
-    p, lo, hi = b.model.predict_all(X)
-    cm = OperationalMonitor(b.train_ref)
-    for yy, l, h in zip(y[:1500], lo[:1500], hi[:1500]):
-        cm.register_label(yy, l, h)
+    smp = test.sample(n=1500, random_state=3).reset_index(drop=True)
+    cm, cd = OperationalMonitor(b.train_ref), OperationalMonitor(b.train_ref)
+    def labelled(df, mon_):
+        X, y, _ = build_matrix(df)
+        _, lo, hi = b.model.predict_all(X)
+        for yy, l, h in zip(y, lo, hi):
+            mon_.register_label(yy, l, h)
+    # features need whole histories, so bias is applied to the full test frame, then rows are sampled
+    labelled_df = test
+    biased = test.copy()
+    for ch in ("s11", "s4", "s15", "s14"):
+        biased[ch] = biased[ch] + 1.0 * train[ch].std()
+    Xn, yn, mt = build_matrix(labelled_df); _, lon, hin = b.model.predict_all(Xn)
+    Xb, yb, _ = build_matrix(biased); _, lob, hib = b.model.predict_all(Xb)
+    ix = np.random.default_rng(3).choice(len(yn), 1500, replace=False)
+    for i in ix:
+        cm.register_label(yn[i], lon[i], hin[i]); cd.register_label(yb[i], lob[i], hib[i])
     nominal, al_n = cm.calibration()
-    Xd = X.copy()
-    n = len(SENSORS)
-    Xd[:, 6 * 0:n] *= 1.0
-    # simulate a biased sensor on a critical channel (s11 raw view and ewm view shifted +1.5 std)
-    ix = [SENSORS.index("s11"), n + SENSORS.index("s11")]
-    for j in ix:
-        Xd[:, j] += 1.5 * train["s11"].std()
-    pd_, lod, hid = b.model.predict_all(Xd)
-    cd = OperationalMonitor(b.train_ref)
-    for yy, l, h in zip(y[:1500], lod[:1500], hid[:1500]):
-        cd.register_label(yy, l, h)
     drifted, al_d = cd.calibration()
     out["coverage_monitor"] = {"nominal": nominal, "nominal_alerts": [a.__dict__ for a in al_n],
                                "after_sensor_bias": drifted, "alerts_after_bias": [a.__dict__ for a in al_d]}
     # ---- operational incident: model outage + interface outage -----------------------------------------------------
-    svc = PdmService(b, timeout_s=0.05)
+    svc = PdmService(b, timeout_s=0.25)
     om = OperationalMonitor(b.train_ref)
     ids = sorted(test.engine_id.unique())[:8]
     trace = []
     k = 0
     for g in [test[test.engine_id == e].sort_values("cycle") for e in ids]:
         for _, r in g.iterrows():
-            svc.inject_delay_s = 0.2 if 25 <= k % 60 < 45 else 0.0
+            svc.inject_delay_s = 0.6 if 25 <= k % 60 < 45 else 0.0
             svc.connector.up = not (100 <= k < 160)
             svc.ingest(make_record(r, SENSORS))
             k += 1

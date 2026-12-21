@@ -75,6 +75,30 @@ d.status, d.rul, d.lo, d.hi, d.reasons      # NORMAL | REVIEW | FALLBACK | QUARA
 requirement ID (MR-01, MR-02, SR-01 ... SR-06), the acceptance criterion, the measured value and PASS/FAIL.
 Unit/integration/system tests are in `tests/` (`test_components.py`, `test_system.py`).
 
+## Headline results (5 seeds, FD001; full numbers in `results/`)
+
+| Req | Result | Status |
+|---|---|---|
+| MR-01 | RMSE at final test cycle **12.4 +/- 0.6** vs 18.7 reproduced raw-feature GBR baseline (ratio 0.60-0.72) and 28.4 for the non-AI threshold/trend rule | PASS |
+| MR-02 | PICP **0.909 +/- 0.012** (target 0.85-0.95); uncalibrated quantiles only 0.858; asymmetric CQR lower-tail violation 4.6 % | PASS |
+| SR-01 | sensor-fault episode recall **99.7 %**, clean-stream false-positive records 0.08 % | PASS |
+| SR-02 | 100 % fallback, 0 numeric RUL, in 344 persistent-critical records (strict window incl. detection latency: 81.9 %) | PASS |
+| SR-03 | 0 missed escalations of 54 review-worthy records; every case has a reason | PASS |
+| SR-04 | p95 **67.9 ms** (target 500), 243 MB RSS, CPU only | PASS |
+| SR-05 | 3604/3604 decisions logged, hash chain valid, tampering detected | PASS |
+| SR-06 | 20/20 unauthorised attempts rejected and logged | PASS |
+
+Benefit over alternatives: on hold-out run-to-failure engines the lower-bound trigger alerts a median **35 cycles** before
+failure with no missed engines, wasting 37 cycles of life vs 79 for the only fixed schedule that avoids failures (-53 %);
+the point-only model gives 25 cycles of lead time and the rule 18.
+
+Known limitations (reported, not hidden): conditional coverage is weaker late in life (PICP ~0.82-0.88 for true RUL
+< 100; lower-tail violation ~12 % when RUL <= 30) and differs by engine lifetime group; spikes below ~7 noise-sigmas are
+not detected (recall 44 % at 7 sigma, 100 % at >= 10); stuck faults need 7 cycles to be caught; single-channel faults barely
+hurt the model, so the gate's main benefit appears under critical faults; the delayed-label coverage monitor did not
+fire in the sensor-bias test (PSI drift monitoring did); Mondrian calibration narrows intervals 8 % but does not fix the
+late-life tail; all faults are injected and FD001 is simulated.
+
 ## Honest scope
 
 Demonstrated: the full pipeline running locally on a workstation (ingest -> validate -> infer -> gate -> fallback / review ->

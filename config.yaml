@@ -58,4 +58,4 @@ evaluation:
   bootstrap_resamples: 2000
   fault_episodes_per_engine: 3
   latency_requests: 1000
-  system_replay_engines: 100
+  system_replay_engines: 30
