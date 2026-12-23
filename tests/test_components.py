@@ -123,3 +123,41 @@ def test_conformal_calibration_coverage_on_heldout(bundle, data):
     lo, hi = bundle.model.interval(X, "cqr_asym")
     m = interval_metrics(y, lo, hi)
     assert 0.85 <= m["picp"] <= 0.95            # MR-02 acceptance band
+
+
+def test_bias_check_is_quiet_on_clean_engines(bundle, data):
+    flagged, n = 0, 0
+    for eid in data[1].engine_id.unique()[:30]:
+        mon = SensorMonitor(bundle.stats, bundle.critical, consistency=bundle.consistency)
+        for _, r in data[1][data[1].engine_id == eid].sort_values("cycle").iterrows():
+            faults, _, _ = mon.check(1, {s: float(r[s]) for s in SENSORS}, float(r["cycle"]))
+            flagged += any(f.rule == "bias" for f in faults)
+            n += 1
+    assert flagged / n <= 0.02
+
+
+def test_drift_needs_enough_engines_and_calibration_expires(bundle):
+    from pdm.monitor import OperationalMonitor
+    from pdm.service import PdmService
+    mon = OperationalMonitor(bundle.train_ref)
+    shifted = {s: bundle.train_ref[s][:500] + 3.0 for s in SENSORS}
+    assert mon.drift(shifted, n_engines=1) == ({}, [])                     # one engine gives no verdict
+    assert any(a.severity == "alert" for a in mon.drift(shifted, n_engines=20)[1])
+    svc = PdmService(bundle)
+    day = 86400
+    names = lambda now: [a.name for a in mon.operations(svc, now=now)[1]]
+    assert "calibration_expired" not in names(bundle.meta["calibrated_at"] + day)
+    assert "calibration_expired" in names(bundle.meta["calibrated_at"] + 200 * day)
+
+
+def test_passwords_are_hashed_and_account_locks(tmp_path):
+    from pdm.auth import UserStore
+    users = UserStore(tmp_path / "users.json")
+    with pytest.raises(ValueError):
+        users.add("a", "short", "viewer")
+    users.add("a", "test-only-password", "viewer")
+    assert "test-only-password" not in (tmp_path / "users.json").read_text()
+    assert users.authenticate("a", "test-only-password") == "viewer"
+    for _ in range(5):
+        assert users.authenticate("a", "wrong-password") is None
+    assert users.authenticate("a", "test-only-password") is None             # locked

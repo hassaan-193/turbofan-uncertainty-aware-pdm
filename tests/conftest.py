@@ -27,6 +27,8 @@ def bundle(data):
 
 
 def make_record(row, sensors, engine_id=None, ts=None):
+    if ts is None:
+        ts = row["ts"] if "ts" in row else row["cycle"] * 3600
     return {"engine_id": int(row["engine_id"] if engine_id is None else engine_id), "cycle": int(row["cycle"]),
-            "timestamp": float(row["cycle"] * 3600 if ts is None else ts), "units": "cmapss_native",
+            "timestamp": float(ts), "units": "cmapss_native",
             "schema_version": "cmapss-v1", "sensors": {s: float(row[s]) for s in sensors}}

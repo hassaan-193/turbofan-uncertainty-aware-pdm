@@ -78,7 +78,140 @@ def test_malformed_and_out_of_order_records_are_quarantined(bundle, data):
     assert svc.ingest({**good, "cycle": 2, "units": "imperial"}).status == QUARANTINED
     assert svc.ingest({"hello": "world"}).status == QUARANTINED
     assert svc.ingest({**good, "cycle": 0}).status == QUARANTINED
-    assert svc.ingest({**good, "cycle": 1, "timestamp": 99.0}).status == DUPLICATE or True
+    assert svc.ingest({**good, "cycle": 5, "timestamp": 5 * 3600.0}).status != QUARANTINED
+    late = svc.ingest({**good, "cycle": 3, "timestamp": 3 * 3600.0})
+    assert late.status == QUARANTINED and late.reasons == ["out_of_order"]
+
+
+def test_conflicting_duplicate_is_quarantined_and_raised_for_review(bundle, data):
+    svc = PdmService(bundle)
+    good = make_record(_engine(data, 4).iloc[0], SENSORS)
+    svc.ingest(good)
+    assert svc.ingest(good).status == DUPLICATE
+    other = {**good, "sensors": {**good["sensors"], "s11": good["sensors"]["s11"] + 1}}
+    d = svc.ingest(other)
+    assert d.status == QUARANTINED and d.reasons == ["conflicting_duplicate"] and d.rul is None
+    assert d.case_id is not None
+
+
+def test_restart_keeps_history_and_cold_start_shows_no_rul(bundle, data, tmp_path):
+    g = _engine(data, 34)                                   # long engine that ends near failure
+    whole = _stream(PdmService(bundle), g)[-1]
+    first = PdmService(bundle, state_dir=tmp_path)
+    _stream(first, g.iloc[:150])
+    again = PdmService(bundle, state_dir=tmp_path)          # restart: history comes back from the journal
+    resumed = _stream(again, g.iloc[150:])[-1]
+    assert resumed.rul == pytest.approx(whole.rul) and again.audit.verify()
+    assert len([r for r in again.audit.records if r["event"] == "decision"]) == len(g)
+    cold = _stream(PdmService(bundle), g.iloc[150:])        # no history at all: must not guess
+    assert all(d.status == FALLBACK and d.rul is None and "no_healthy_baseline" in d.reasons for d in cold)
+
+
+def test_stale_result_is_not_shown_as_current(bundle, data):
+    svc = PdmService(bundle)
+    g = _engine(data, 1).iloc[:10]
+    _stream(svc, g)
+    last_ts = float(g.cycle.iloc[-1] * 3600)
+    assert svc.current(1, last_ts + 60).rul is not None
+    old = svc.current(1, last_ts + 10 * 3600)
+    assert old.stale and old.rul is None and old.status == FALLBACK
+
+
+def test_slow_bias_on_a_critical_sensor_suppresses_rul(bundle, data):
+    g = _engine(data, 34).reset_index(drop=True)
+    faulty, eps = critical_scenario(g, SENSORS, bundle.critical, bundle.stats, np.random.default_rng(3),
+                                    "critical_bias", 0.6, 30)
+    ds = _stream(PdmService(bundle), faulty)
+    during = [d for d in ds if eps[0].onset + 10 <= d.cycle < eps[0].onset + eps[0].duration]
+    assert during and all(d.status == FALLBACK for d in during)
+    assert any(f["rule"] == "bias" for d in during for f in d.faults)
+
+
+def test_recovery_needs_consecutive_clean_cycles(bundle, data):
+    recs = [make_record(r, SENSORS) for _, r in _engine(data, 1).iloc[:40].iterrows()]
+    svc = PdmService(bundle)
+
+    def lose(rec, chans):
+        return {**rec, "sensors": {**rec["sensors"], **{c: None for c in chans}}}
+
+    for i, r in enumerate(recs):
+        if 10 <= i < 13:
+            r = lose(r, SENSORS[:4])                     # critical loss
+        elif i >= 13 and i % 2 == 0:
+            r = lose(r, [c for c in SENSORS if c not in bundle.critical][:1])   # clean only every other cycle
+        d = svc.ingest(r)
+    assert d.status == FALLBACK and "recovering_after_fault" in d.reasons
+
+
+def test_handled_case_reopens_on_escalation_and_override_needs_role_and_reason(bundle):
+    from pdm.rbac import AccessDenied
+    svc = PdmService(bundle)
+    q = svc.queue
+    cid, event = q.open_or_update(1, 10, "review", ["wide_interval"], 25)
+    assert event == "opened"
+    q.act(cid, "maintenance_engineer", "acknowledge")
+    assert q.open_or_update(1, 11, "review", ["wide_interval"], 25)[1] is None
+    assert q.open_or_update(1, 50, "fallback", ["critical_channel_lost:s11"])[1] == "reopened"
+    assert q.cases()[0]["status"] == "open"
+    with pytest.raises(AccessDenied):
+        q.override(cid, "maintenance_engineer", "continue monitoring", "looks fine")
+    with pytest.raises(ValueError):
+        q.override(cid, "safety_officer", "continue monitoring", "  ")
+    q.override(cid, "safety_officer", "continue monitoring", "sensor replaced, verified on the bench")
+    assert q.cases()[0]["status"] == "overridden"
+    assert [r for r in svc.audit.records if r["event"] == "override"][0]["reason"].startswith("sensor replaced")
+
+
+def test_audit_log_is_continued_not_erased_and_retention_keeps_chain_valid(tmp_path):
+    p = tmp_path / "audit.jsonl"
+    a = AuditLog(p)
+    a.log("x"); a.log("y")
+    b = AuditLog(p)
+    b.log("z")
+    assert [r["event"] for r in AuditLog.load(p)] == ["x", "y", "z"] and b.verify()
+    assert b.purge(b.records[1]["ts"]) >= 1
+    assert AuditLog(p).verify()
+    lines = p.read_text().splitlines()
+    p.write_text("\n".join(lines[1:]) + "\n" if len(lines) > 2 else lines[0].replace('"event"', '"evenx"') + "\n")
+    with pytest.raises(ValueError):
+        AuditLog(p)
+
+
+def test_api_requires_login_and_enforces_roles(bundle, data, tmp_path):
+    import base64, json, threading, urllib.error, urllib.request
+    from pdm.api import make_server
+    from pdm.auth import UserStore
+    users = UserStore(tmp_path / "users.json")
+    users.add("feed", "test-only-password", "data_engineer")
+    users.add("look", "test-only-password", "viewer")
+    server = make_server(PdmService(bundle), users, port=0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def call(path, body=None, user=None, password="test-only-password"):
+        head = {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()} if user else {}
+        req = urllib.request.Request(base + path, json.dumps(body).encode() if body else None, head)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    try:
+        rec = make_record(_engine(data, 1).iloc[0], SENSORS)
+        assert call("/health")[0] == 200
+        assert call("/ingest", rec)[0] == 401
+        assert call("/ingest", rec, "feed", "wrong-password")[0] == 401
+        assert call("/ingest", rec, "look")[0] == 403
+        code, out = call("/ingest", rec, "feed")
+        assert code == 200 and out["rul"] is not None and out["latency_ms"] > 0
+        assert call("/ingest", rec, "feed")[1]["status"] == DUPLICATE          # safe to resend after a lost reply
+        assert call("/ingest", {**rec, "cycle": 2, "units": "imperial"}, "feed")[1]["status"] == QUARANTINED
+        assert call("/engines/1?now=999999", user="look")[1]["stale"] is True
+        assert call("/metrics", user="look")[0] == 200
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_idempotent_duplicates_do_not_create_second_alert(bundle, data):
