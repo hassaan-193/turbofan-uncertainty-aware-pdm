@@ -1,0 +1,68 @@
+"""Login for the dashboard and API: salted PBKDF2 password hashes, one role per user, lockout on guessing.
+
+No passwords are stored in the repository. Create accounts with `python -m scripts.create_users`.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import secrets
+from pathlib import Path
+
+from .rbac import PERMISSIONS
+
+ITERATIONS = 200_000
+MIN_LENGTH = 10
+MAX_FAILURES = 5
+
+
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(16)
+    h = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), ITERATIONS).hex()
+    return f"pbkdf2_sha256${ITERATIONS}${salt}${h}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    _, iterations, salt, h = stored.split("$")
+    got = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), int(iterations)).hex()
+    return hmac.compare_digest(got, h)
+
+
+class UserStore:
+    def __init__(self, path: str | Path, audit=None):
+        self.path, self.audit = Path(path), audit
+        self.failures: dict[str, int] = {}
+        # passwords already proven this run, kept as keyed digests so each request need not repeat PBKDF2
+        self._key = secrets.token_bytes(32)
+        self._proven: dict[str, tuple[bytes, str]] = {}
+
+    def users(self) -> dict:
+        return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+
+    def add(self, username: str, password: str, role: str):
+        if role not in PERMISSIONS:
+            raise ValueError(f"unknown role '{role}'")
+        if len(password) < MIN_LENGTH:
+            raise ValueError(f"password must have at least {MIN_LENGTH} characters")
+        users = self.users()
+        users[username] = {"role": role, "password": hash_password(password)}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(users, indent=2), encoding="utf-8")
+
+    def authenticate(self, username: str, password: str) -> str | None:
+        """Return the user's role, or None. After MAX_FAILURES wrong attempts the account is locked
+        until the process restarts."""
+        u = self.users().get(username)
+        locked = self.failures.get(username, 0) >= MAX_FAILURES
+        if u and not locked:
+            tag = hmac.new(self._key, password.encode(), "sha256").digest()
+            seen = self._proven.get(username)
+            if (seen and seen[1] == u["password"] and hmac.compare_digest(seen[0], tag)) or verify_password(password, u["password"]):
+                self._proven[username] = (tag, u["password"])
+                self.failures.pop(username, None)
+                return u["role"]
+        self.failures[username] = self.failures.get(username, 0) + 1
+        if self.audit:
+            self.audit.log("login_failed", actor=username, locked=locked)
+        return None

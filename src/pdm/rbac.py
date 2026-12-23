@@ -1,16 +1,16 @@
 """Role-based access control for operational actions (requirement SR-06). Every attempt is audited."""
 from __future__ import annotations
 
-ACTIONS = ("view", "acknowledge", "request_inspection", "refer_safety", "close_case",
-           "change_threshold", "override_fallback", "export_audit", "retrain_model")
+ACTIONS = ("view", "ingest", "acknowledge", "request_inspection", "refer_safety", "close_case",
+           "override_recommendation", "change_threshold", "override_fallback", "export_audit", "retrain_model")
 
 PERMISSIONS: dict[str, set[str]] = {
     "viewer": {"view"},
     "maintenance_engineer": {"view", "acknowledge", "request_inspection", "refer_safety"},
-    "data_engineer": {"view", "export_audit"},
+    "data_engineer": {"view", "ingest", "export_audit"},
     "ml_engineer": {"view", "export_audit", "retrain_model"},
     "safety_officer": {"view", "acknowledge", "request_inspection", "refer_safety", "close_case",
-                       "change_threshold", "export_audit"},
+                       "override_recommendation", "change_threshold", "export_audit"},
 }
 # Note: no role may override a FALLBACK suppression; the prototype never authorises operation.
 

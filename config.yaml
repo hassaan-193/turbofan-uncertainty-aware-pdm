@@ -1,8 +1,8 @@
-# Single source of truth for all experiment / system settings (frozen before testing, see README).
+# Single source of truth for all experiment / system settings. How each value was chosen: README, "Settings".
 project:
   name: turbofan-uncertainty-aware-pdm
-  model_version: "gbr-cqr-1.0"
-  preprocessing_version: "feat-1.0"
+  model_version: "gbr-cqr-2.0"
+  preprocessing_version: "feat-1.1"
   schema_version: "cmapss-v1"
 
 data:
@@ -19,37 +19,47 @@ split:                    # per seed, engine-level (no window crosses a partitio
 
 model:
   alpha: 0.10             # nominal 90 % intervals
-  max_iter: 250
-  learning_rate: 0.06
-  max_leaf_nodes: 15
-  min_samples_leaf: 40
-  l2_regularization: 1.0
+  asymmetry_r: 2          # Robinson: lower tail gets alpha/(1+r), upper tail alpha*r/(1+r); r=2 is their FD001 value
+  point:    {n_estimators: 200, max_depth: 3, learning_rate: 0.05, min_samples_leaf: 20}
+  quantile: {n_estimators: 200, max_depth: 5, learning_rate: 0.05, min_samples_split: 5, min_samples_leaf: 2}  # Robinson, Table 3
 
-gate:                     # decision-gate thresholds. width_max is derived from CALIBRATION engines only.
+gate:                     # decision-gate thresholds, all chosen on CALIBRATION engines
   width_quantile: 0.90    # width_max = this quantile of calibration interval widths
-  risk_lower_bound: 30    # review when the 90 % lower bound is <= 30 cycles
-  risk_persistence: 3     # ... for this many consecutive cycles (filters transient noise)
+  risk_lower_bound: 30    # review when the lower bound is <= this many cycles
+  risk_persistence: 3     # ... for this many consecutive cycles
+  planning_horizon: 20    # ASSUMPTION: warning needed to plan an inspection; a domain expert should confirm it
 
 sensor_monitor:
   stuck_k: 8              # identical consecutive values -> stuck
-  spike_z: 7.0            # |x - median(last 5)| / sigma_noise
+  spike_z: 5.0            # |x - median(last 5)| / sigma_noise
   range_margin: 0.30      # fraction of (max-min) beyond training range
+  bias_z: 2.0             # smoothed cross-sensor residual, in standard deviations -> bias
+  bias_span: 10           # smoothing span (cycles) of that residual
   persistence_critical: 3 # consecutive faulty cycles on a critical channel -> critical
   multi_channel_critical: 3
   fraction_critical: 0.25
   n_critical_channels: 5  # top permutation-importance channels
-  recovery_cycles: 3      # clean cycles required before leaving fallback
+  recovery_cycles: 3      # consecutive clean cycles required before leaving fallback
 
 service:
   timeout_s: 0.5
   latency_target_ms: 500
+  baseline_max_first_cycle: 10   # history must start this early, or there is no healthy baseline -> no RUL
+  max_cycle_gap: 5               # a larger jump in cycle numbers sends results to review
+  stale_after_s: 7200            # ASSUMPTION: two missed flights -> the last RUL is no longer current
+  audit_retention_days: 365      # ASSUMPTION: set by the operator's records policy
 
 monitoring:
   psi_warn: 0.10
   psi_alert: 0.25
+  drift_min_engines: 20          # drift is a fleet property; one engine cannot establish it
+  drift_min_records: 300
   coverage_low: 0.80
   coverage_high: 0.985
   coverage_min_labels: 200
+  residual_bias_cycles: 10
+  availability_min: 0.99
+  calibration_max_age_days: 180  # ASSUMPTION
   fallback_rate_incident: 0.10
   latency_p95_ms: 500
   queue_age_cycles: 40
@@ -58,4 +68,4 @@ evaluation:
   bootstrap_resamples: 2000
   fault_episodes_per_engine: 3
   latency_requests: 1000
-  system_replay_engines: 30
+  system_replay_engines: 100

@@ -1,8 +1,9 @@
 """Deterministic ingestion schema validation + sensor-health monitor (requirement SR-01).
 
 The monitor is rule-based on purpose (explainable, no sensor-fault labels exist in FD001).
-Rules: missing, stuck, spike, range (implausible), stale timestamp. Persistence filters separate
-transient noise (warning -> value imputed) from critical loss (-> fallback).
+Rules: missing, stuck, spike, range (implausible), stale timestamp, and bias (a sensor that disagrees
+with what the other sensors imply). Persistence filters separate transient noise (warning -> value
+imputed) from critical loss (-> fallback).
 """
 from __future__ import annotations
 
@@ -77,6 +78,49 @@ def fit_channel_stats(df, channels) -> dict[str, ChannelStats]:
     return out
 
 
+BASELINE_N = 5      # healthy cycles averaged into an engine's own baseline
+
+
+@dataclass
+class Consistency:
+    """Each sensor predicted from all the others, using changes from the engine's own healthy baseline.
+
+    Wear moves the sensors together, so it leaves this residual small; one sensor drifting on its own does not.
+    A drift that moves every sensor the way wear would cannot be told apart from wear.
+    """
+    weights: np.ndarray      # (C, C), zero diagonal
+    intercept: np.ndarray    # (C,)
+    sigma: np.ndarray        # residual standard deviation on calibration engines
+
+    def predict(self, delta: np.ndarray) -> np.ndarray:
+        return delta @ self.weights.T + self.intercept
+
+    def residual(self, delta: np.ndarray) -> np.ndarray:
+        return (delta - self.predict(delta)) / self.sigma
+
+
+def engine_deltas(df, channels) -> np.ndarray:
+    """Rows of (value - engine's own baseline) for every engine in df."""
+    out = []
+    for _, g in df.groupby("engine_id", sort=True):
+        x = g.sort_values("cycle")[channels].to_numpy(float)
+        out.append(x - x[:BASELINE_N].mean(axis=0))
+    return np.vstack(out)
+
+
+def fit_consistency(train_df, calib_df, channels) -> Consistency:
+    d = engine_deltas(train_df, channels)
+    n = len(channels)
+    w, b = np.zeros((n, n)), np.zeros(n)
+    for i in range(n):
+        others = [j for j in range(n) if j != i]
+        sol = np.linalg.lstsq(np.c_[d[:, others], np.ones(len(d))], d[:, i], rcond=None)[0]
+        w[i, others], b[i] = sol[:-1], sol[-1]
+    dc = engine_deltas(calib_df, channels)
+    sigma = np.maximum((dc - (dc @ w.T + b)).std(axis=0), 1e-9)
+    return Consistency(w, b, sigma)
+
+
 @dataclass
 class MonitorState:
     hist: dict = field(default_factory=dict)       # channel -> deque of last raw values (None for missing)
@@ -84,17 +128,54 @@ class MonitorState:
     last_good: dict = field(default_factory=dict)  # channel -> last valid value
     last_ts: float | None = None
     ts_streak: int = 0
+    base_rows: list = field(default_factory=list)  # first fault-free rows of this engine
+    base: np.ndarray | None = None
+    ewma: np.ndarray | None = None                 # smoothed consistency residual
+    residual: np.ndarray | None = None             # this cycle's residual (for drift monitoring)
+    suspects: set = field(default_factory=set)     # channel indices currently judged biased
 
 
 class SensorMonitor:
     """Stateful per-engine checker. `check` returns faults + the imputed (cleaned) values."""
 
-    def __init__(self, stats: dict[str, ChannelStats], critical_channels: list[str], cfg=None):
+    def __init__(self, stats: dict[str, ChannelStats], critical_channels: list[str], cfg=None,
+                 consistency: Consistency | None = None):
         self.stats = stats
         self.channels = list(stats)
         self.critical = set(critical_channels)
         self.c = cfg or CFG.sensor_monitor
+        self.consistency = consistency
         self.states: dict[int, MonitorState] = {}
+
+    def _check_bias(self, st: MonitorState, cleaned: dict, faults: list) -> None:
+        """Cross-sensor check. Replaces a biased reading with the value the other sensors imply."""
+        x = np.array([cleaned[c] for c in self.channels], dtype=float)
+        st.residual = None
+        if st.base is None:
+            if not faults:
+                st.base_rows.append(x)
+            if len(st.base_rows) >= BASELINE_N:
+                st.base = np.mean(st.base_rows, axis=0)
+                st.ewma = np.zeros(len(x))
+            return
+        d = x - st.base
+        used = d.copy()
+        for i in st.suspects:                      # a biased sensor must not distort the others' predictions
+            used[i] = self.consistency.predict(used)[i]
+        r = (d - self.consistency.predict(used)) / self.consistency.sigma
+        lam = 2.0 / (self.c.bias_span + 1)
+        st.ewma = (1 - lam) * st.ewma + lam * r
+        st.residual = r
+        st.suspects = {i for i in st.suspects if abs(st.ewma[i]) > self.c.bias_z}
+        new = [i for i in np.argsort(-np.abs(st.ewma)) if i not in st.suspects and abs(st.ewma[i]) > self.c.bias_z]
+        if new:                                    # one new suspect per cycle: the worst one
+            st.suspects.add(int(new[0]))
+        flagged = {f.channel for f in faults}
+        for i in sorted(st.suspects):
+            ch = self.channels[i]
+            if ch not in flagged:
+                faults.append(Fault(ch, "bias", "warning", f"residual={st.ewma[i]:+.1f}sigma"))
+                cleaned[ch] = st.last_good[ch] = float(st.base[i] + self.consistency.predict(used)[i])
 
     def reset(self, engine_id=None):
         if engine_id is None:
@@ -102,7 +183,7 @@ class SensorMonitor:
         else:
             self.states.pop(engine_id, None)
 
-    def check(self, engine_id: int, values: dict, timestamp: float | None = None):
+    def check(self, engine_id: int, values: dict, timestamp: float | None = None, bias: bool = True):
         st = self.states.setdefault(engine_id, MonitorState())
         faults: list[Fault] = []
         cleaned: dict[str, float] = {}
@@ -137,6 +218,8 @@ class SensorMonitor:
                 st.streak[ch] = st.streak.get(ch, 0) + 1
                 faults.append(Fault(ch, rule, "warning", f"streak={st.streak[ch]}"))
                 cleaned[ch] = st.last_good.get(ch, s.median)   # last-valid-value hold
+        if bias and self.consistency is not None:
+            self._check_bias(st, cleaned, faults)
         # stale timestamp
         if timestamp is not None:
             if st.last_ts is not None and timestamp <= st.last_ts:
@@ -150,6 +233,10 @@ class SensorMonitor:
         n_bad = len({f.channel for f in chans})
         crit_reasons = []
         for f in chans:
+            if f.rule == "bias":                   # the smoothing already demands persistence
+                if f.channel in self.critical:
+                    crit_reasons.append(f"critical_channel_biased:{f.channel}")
+                continue
             if f.channel in self.critical and st.streak[f.channel] >= self.c.persistence_critical:
                 crit_reasons.append(f"critical_channel_lost:{f.channel}")
             if f.rule in ("stuck",) and f.channel in self.critical:

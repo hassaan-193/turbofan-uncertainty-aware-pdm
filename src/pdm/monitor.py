@@ -1,9 +1,13 @@
-"""Operational monitoring: drift (PSI), delayed-label calibration, availability, latency, queue age.
+"""Operational monitoring: drift (PSI), delayed labels (coverage, residual), availability, latency, queue age,
+calibration age.
 
+Drift is measured on the cross-sensor residuals, not on raw readings: wear changes raw readings in every
+healthy fleet, but leaves those residuals roughly where they were.
 Every threshold maps to a named owner role (Part 1, section 5). Alerts never trigger automatic retraining.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 
 import numpy as np
@@ -35,16 +39,19 @@ class OperationalMonitor:
     def __init__(self, train_ref: dict[str, np.ndarray], cfg=None):
         self.ref = train_ref
         self.c = cfg or CFG.monitoring
-        self.labels: list[tuple[float, float, float]] = []     # (y, lo, hi) once ground truth arrives
+        self.labels: list[tuple] = []     # (y, lo, hi, point) once ground truth arrives
 
-    def register_label(self, y: float, lo: float, hi: float):
-        self.labels.append((y, lo, hi))
+    def register_label(self, y: float, lo: float, hi: float, p: float | None = None):
+        self.labels.append((y, lo, hi, np.nan if p is None else p))
 
     # --- individual checks ------------------------------------------------------------------
-    def drift(self, window: dict[str, np.ndarray]) -> tuple[dict[str, float], list[Alert]]:
+    def drift(self, window: dict[str, np.ndarray], n_engines: int) -> tuple[dict[str, float], list[Alert]]:
+        """window: per-channel residuals pooled over n_engines. Too little data gives no verdict."""
         scores, alerts = {}, []
+        if n_engines < self.c.drift_min_engines:
+            return scores, alerts
         for ch, cur in window.items():
-            if len(cur) < 30:
+            if len(cur) < self.c.drift_min_records:
                 continue
             s = psi(self.ref[ch], cur)
             scores[ch] = s
@@ -54,32 +61,49 @@ class OperationalMonitor:
                 alerts.append(Alert(f"input_drift:{ch}", "warning", "ml_engineer", f"PSI={s:.2f} >= {self.c.psi_warn}"))
         return scores, alerts
 
+    def drift_from_service(self, svc) -> tuple[dict[str, float], list[Alert]]:
+        if not svc.residuals:
+            return {}, []
+        r = np.vstack([v for _, v in svc.residuals])
+        return self.drift({c: r[:, i] for i, c in enumerate(svc.sensors)}, len({e for e, _ in svc.residuals}))
+
     def calibration(self) -> tuple[dict, list[Alert]]:
         n = len(self.labels)
         if n < self.c.coverage_min_labels:
             return {"n": n, "picp": None}, []
-        a = np.array(self.labels)
+        a = np.array(self.labels, dtype=float)
         picp = float(np.mean((a[:, 0] >= a[:, 1]) & (a[:, 0] <= a[:, 2])))
         out, al = {"n": n, "picp": picp, "mpiw": float(np.mean(a[:, 2] - a[:, 1]))}, []
         if picp < self.c.coverage_low:
             al.append(Alert("coverage_low", "alert", "ml_engineer", f"PICP={picp:.2f} < {self.c.coverage_low}"))
         elif picp > self.c.coverage_high:
             al.append(Alert("coverage_high", "warning", "ml_engineer", f"PICP={picp:.3f}: intervals over-wide"))
+        err = a[:, 3] - a[:, 0]
+        if np.isfinite(err).any():
+            out["mean_residual"] = float(np.nanmean(err))
+            if abs(out["mean_residual"]) > self.c.residual_bias_cycles:
+                al.append(Alert("residual_bias", "alert", "ml_engineer",
+                                f"mean predicted-minus-true RUL {out['mean_residual']:+.1f} cycles"))
         return out, al
 
-    def operations(self, svc, now_cycles: dict[int, int] | None = None) -> tuple[dict, list[Alert]]:
+    def operations(self, svc, now_cycles: dict[int, int] | None = None, now: float | None = None) -> tuple[dict, list[Alert]]:
         cnt = svc.counters
         n = max(cnt["records"], 1)
         fb_rate = cnt["FALLBACK"] / n
         lat = np.array(svc.latencies) if svc.latencies else np.array([0.0])
         p95 = float(np.quantile(lat, 0.95))
         age = svc.queue.queue_age_cycles(now_cycles or {})
+        cal_at = svc.b.meta.get("calibrated_at")
+        cal_days = ((now or time.time()) - cal_at) / 86400 if cal_at else None
         m = {"records": cnt["records"], "fallback_rate": fb_rate, "review_rate": cnt["REVIEW"] / n,
-             "quarantine_rate": cnt["QUARANTINED"] / n, "latency_p95_ms": p95, "queue_age_cycles": age,
-             "outbox_backlog": len(svc.outbox), "audit_intact": svc.audit.verify()}
+             "quarantine_rate": cnt["QUARANTINED"] / n, "sensor_fault_rate": cnt["faulty_records"] / n,
+             "availability": 1.0 - cnt["model_failures"] / n, "latency_p95_ms": p95, "queue_age_cycles": age,
+             "outbox_backlog": len(svc.outbox), "audit_intact": svc.audit.verify(), "calibration_age_days": cal_days}
         al = []
         if fb_rate > self.c.fallback_rate_incident:
             al.append(Alert("excessive_fallback", "incident", "data_engineer", f"fallback rate {fb_rate:.1%}"))
+        if m["availability"] < self.c.availability_min:
+            al.append(Alert("model_availability", "alert", "ml_engineer", f"model answered {m['availability']:.1%} of records"))
         if p95 > self.c.latency_p95_ms:
             al.append(Alert("latency_p95", "alert", "ml_engineer", f"p95={p95:.0f} ms"))
         if age > self.c.queue_age_cycles:
@@ -87,6 +111,9 @@ class OperationalMonitor:
         if m["outbox_backlog"] > 0:
             al.append(Alert("maintenance_interface_down", "warning", "data_engineer",
                             f"{m['outbox_backlog']} events queued"))
+        if cal_days is not None and cal_days > self.c.calibration_max_age_days:
+            al.append(Alert("calibration_expired", "alert", "ml_engineer",
+                            f"calibration is {cal_days:.0f} days old (limit {self.c.calibration_max_age_days})"))
         if not m["audit_intact"]:
             al.append(Alert("audit_chain_broken", "incident", "safety_officer", "hash chain verification failed"))
         return m, al

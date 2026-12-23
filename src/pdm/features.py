@@ -20,16 +20,19 @@ def feature_names(sensors=SENSORS) -> list[str]:
     return names + ["cycle"]
 
 
-def engineer(x: np.ndarray, kind: str = "full") -> np.ndarray:
+def engineer(x: np.ndarray, kind: str = "full", cycles=None) -> np.ndarray:
     """x: (T, C) cleaned sensor history of ONE engine, oldest first. Returns (T, F).
 
     Every row only uses data up to and including that cycle (causal), so the last row of
     engineer(history) equals the training-time feature of that cycle (tested in tests/).
-    kind='raw' reproduces the plain "snapshot + cycle" baseline (no engineered features).
+    cycles: the engine's own cycle numbers. Without them rows are assumed to be cycles 1..T.
+    The healthy baseline is the first rows of x, so x must start early in the engine's life
+    (the service refuses to show a RUL otherwise).
+    kind='raw' is the plain "snapshot + cycle" variant (no engineered features).
     """
     x = np.asarray(x, dtype=float)
     T = len(x)
-    cyc = np.arange(1, T + 1, dtype=float)[:, None]
+    cyc = (np.arange(1, T + 1) if cycles is None else np.asarray(cycles)).astype(float)[:, None]
     if kind == "raw":
         return np.hstack([x, cyc])
     df = pd.DataFrame(x)
@@ -47,7 +50,7 @@ def build_matrix(df: pd.DataFrame, sensors=SENSORS, target: str = "rul_cap", kin
     Xs, ys, metas = [], [], []
     for eid, g in df.groupby("engine_id", sort=True):
         g = g.sort_values("cycle")
-        Xs.append(engineer(g[sensors].to_numpy(), kind))
+        Xs.append(engineer(g[sensors].to_numpy(), kind, g["cycle"].to_numpy()))
         if target in g:
             ys.append(g[target].to_numpy(dtype=float))
         metas.append(g[["engine_id", "cycle"]])
