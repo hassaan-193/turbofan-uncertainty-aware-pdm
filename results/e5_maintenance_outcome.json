@@ -1,34 +1,910 @@
 {
-  "risk_lower_bound": 30,
-  "persistence": 3,
+  "planning_horizon_cycles": 20,
   "n_engine_runs": 100,
   "policies": {
-    "point GBR only": {
-      "alerted_fraction": 1.0,
-      "missed_or_late_lt5_cycles": 0.0,
-      "lead_time_median": 25.0,
-      "lead_time_p10": 20.9,
-      "lead_time_p90": 34.10000000000001,
-      "premature_gt_80_cycles": 0.0,
-      "mean_wasted_life_cycles": 26.08
-    },
     "system (CQR lower bound)": {
-      "alerted_fraction": 1.0,
-      "missed_or_late_lt5_cycles": 0.0,
-      "lead_time_median": 35.0,
-      "lead_time_p10": 26.9,
-      "lead_time_p90": 50.400000000000034,
-      "premature_gt_80_cycles": 0.0,
-      "mean_wasted_life_cycles": 37.1
+      "threshold": 25,
+      "persistence": 5,
+      "warned_in_time": 0.94,
+      "lead_time_median": 27.5,
+      "lead_time_p10": 20.0,
+      "mean_wasted_life_cycles": 30.68,
+      "missed_or_late_lt5_cycles": 0.0
+    },
+    "point GBR only": {
+      "threshold": 30,
+      "persistence": 1,
+      "warned_in_time": 0.98,
+      "lead_time_median": 29.0,
+      "lead_time_p10": 22.0,
+      "mean_wasted_life_cycles": 29.82,
+      "missed_or_late_lt5_cycles": 0.0
     },
     "threshold/trend rule": {
-      "alerted_fraction": 1.0,
-      "missed_or_late_lt5_cycles": 0.0,
-      "lead_time_median": 18.0,
-      "lead_time_p10": 13.0,
-      "lead_time_p90": 23.10000000000001,
-      "premature_gt_80_cycles": 0.0,
-      "mean_wasted_life_cycles": 18.12
+      "threshold": 50,
+      "persistence": 3,
+      "warned_in_time": 0.96,
+      "lead_time_median": 27.0,
+      "lead_time_p10": 20.0,
+      "mean_wasted_life_cycles": 28.61,
+      "missed_or_late_lt5_cycles": 0.0
+    }
+  },
+  "choice_on_calibration": {
+    "system (CQR lower bound)": {
+      "chosen": {
+        "threshold": 25,
+        "persistence": 5,
+        "warned_in_time": 0.95,
+        "lead_time_median": 30.0,
+        "lead_time_p10": 21.0,
+        "mean_wasted_life_cycles": 31.61,
+        "missed_or_late_lt5_cycles": 0.0
+      },
+      "grid": [
+        {
+          "threshold": 10,
+          "persistence": 1,
+          "warned_in_time": 0.3,
+          "lead_time_median": 16.0,
+          "lead_time_p10": 11.0,
+          "mean_wasted_life_cycles": 17.0,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 10,
+          "persistence": 3,
+          "warned_in_time": 0.18,
+          "lead_time_median": 13.0,
+          "lead_time_p10": 9.0,
+          "mean_wasted_life_cycles": 14.37,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 10,
+          "persistence": 5,
+          "warned_in_time": 0.06,
+          "lead_time_median": 11.0,
+          "lead_time_p10": 7.0,
+          "mean_wasted_life_cycles": 11.87,
+          "missed_or_late_lt5_cycles": 0.01
+        },
+        {
+          "threshold": 15,
+          "persistence": 1,
+          "warned_in_time": 0.65,
+          "lead_time_median": 22.0,
+          "lead_time_p10": 15.9,
+          "mean_wasted_life_cycles": 23.67,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 15,
+          "persistence": 3,
+          "warned_in_time": 0.5,
+          "lead_time_median": 19.5,
+          "lead_time_p10": 13.9,
+          "mean_wasted_life_cycles": 20.65,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 15,
+          "persistence": 5,
+          "warned_in_time": 0.4,
+          "lead_time_median": 17.0,
+          "lead_time_p10": 11.9,
+          "mean_wasted_life_cycles": 18.52,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 1,
+          "warned_in_time": 0.94,
+          "lead_time_median": 29.0,
+          "lead_time_p10": 21.0,
+          "mean_wasted_life_cycles": 29.91,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 3,
+          "warned_in_time": 0.87,
+          "lead_time_median": 25.5,
+          "lead_time_p10": 18.0,
+          "mean_wasted_life_cycles": 26.99,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 5,
+          "warned_in_time": 0.74,
+          "lead_time_median": 23.5,
+          "lead_time_p10": 16.0,
+          "mean_wasted_life_cycles": 24.87,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 37.0,
+          "lead_time_p10": 27.0,
+          "mean_wasted_life_cycles": 37.08,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 3,
+          "warned_in_time": 0.98,
+          "lead_time_median": 32.0,
+          "lead_time_p10": 23.0,
+          "mean_wasted_life_cycles": 33.89,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 5,
+          "warned_in_time": 0.95,
+          "lead_time_median": 30.0,
+          "lead_time_p10": 21.0,
+          "mean_wasted_life_cycles": 31.61,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 44.0,
+          "lead_time_p10": 33.0,
+          "mean_wasted_life_cycles": 44.57,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 40.0,
+          "lead_time_p10": 30.9,
+          "mean_wasted_life_cycles": 40.85,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 5,
+          "warned_in_time": 0.99,
+          "lead_time_median": 37.0,
+          "lead_time_p10": 28.9,
+          "mean_wasted_life_cycles": 38.15,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 50.0,
+          "lead_time_p10": 37.0,
+          "mean_wasted_life_cycles": 50.94,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 46.0,
+          "lead_time_p10": 34.0,
+          "mean_wasted_life_cycles": 47.34,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 42.0,
+          "lead_time_p10": 32.0,
+          "mean_wasted_life_cycles": 44.48,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 54.5,
+          "lead_time_p10": 43.9,
+          "mean_wasted_life_cycles": 57.05,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 49.5,
+          "lead_time_p10": 40.0,
+          "mean_wasted_life_cycles": 52.64,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 47.0,
+          "lead_time_p10": 38.0,
+          "mean_wasted_life_cycles": 50.14,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 63.0,
+          "lead_time_p10": 49.0,
+          "mean_wasted_life_cycles": 64.13,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 58.5,
+          "lead_time_p10": 46.8,
+          "mean_wasted_life_cycles": 60.02,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 55.5,
+          "lead_time_p10": 43.0,
+          "mean_wasted_life_cycles": 57.02,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 68.0,
+          "lead_time_p10": 53.0,
+          "mean_wasted_life_cycles": 70.57,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 63.5,
+          "lead_time_p10": 50.9,
+          "mean_wasted_life_cycles": 65.8,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 60.0,
+          "lead_time_p10": 47.8,
+          "mean_wasted_life_cycles": 62.28,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 84.0,
+          "lead_time_p10": 64.9,
+          "mean_wasted_life_cycles": 85.84,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 75.5,
+          "lead_time_p10": 59.9,
+          "mean_wasted_life_cycles": 79.91,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 72.0,
+          "lead_time_p10": 55.0,
+          "mean_wasted_life_cycles": 76.38,
+          "missed_or_late_lt5_cycles": 0.0
+        }
+      ]
+    },
+    "point GBR only": {
+      "chosen": {
+        "threshold": 30,
+        "persistence": 1,
+        "warned_in_time": 0.98,
+        "lead_time_median": 30.0,
+        "lead_time_p10": 22.0,
+        "mean_wasted_life_cycles": 30.21,
+        "missed_or_late_lt5_cycles": 0.0
+      },
+      "grid": [
+        {
+          "threshold": 10,
+          "persistence": 1,
+          "warned_in_time": 0.02,
+          "lead_time_median": 9.0,
+          "lead_time_p10": 2.9000000000000004,
+          "mean_wasted_life_cycles": 8.81,
+          "missed_or_late_lt5_cycles": 0.16
+        },
+        {
+          "threshold": 10,
+          "persistence": 3,
+          "warned_in_time": 0.01,
+          "lead_time_median": 6.0,
+          "lead_time_p10": 0.0,
+          "mean_wasted_life_cycles": 6.32,
+          "missed_or_late_lt5_cycles": 0.32
+        },
+        {
+          "threshold": 10,
+          "persistence": 5,
+          "warned_in_time": 0.0,
+          "lead_time_median": 4.0,
+          "lead_time_p10": -1.0,
+          "mean_wasted_life_cycles": 4.32,
+          "missed_or_late_lt5_cycles": 0.54
+        },
+        {
+          "threshold": 15,
+          "persistence": 1,
+          "warned_in_time": 0.14,
+          "lead_time_median": 13.5,
+          "lead_time_p10": 9.0,
+          "mean_wasted_life_cycles": 14.32,
+          "missed_or_late_lt5_cycles": 0.02
+        },
+        {
+          "threshold": 15,
+          "persistence": 3,
+          "warned_in_time": 0.08,
+          "lead_time_median": 11.0,
+          "lead_time_p10": 6.9,
+          "mean_wasted_life_cycles": 11.78,
+          "missed_or_late_lt5_cycles": 0.05
+        },
+        {
+          "threshold": 15,
+          "persistence": 5,
+          "warned_in_time": 0.05,
+          "lead_time_median": 9.0,
+          "lead_time_p10": 4.0,
+          "mean_wasted_life_cycles": 9.62,
+          "missed_or_late_lt5_cycles": 0.11
+        },
+        {
+          "threshold": 20,
+          "persistence": 1,
+          "warned_in_time": 0.46,
+          "lead_time_median": 19.0,
+          "lead_time_p10": 13.0,
+          "mean_wasted_life_cycles": 19.49,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 3,
+          "warned_in_time": 0.22,
+          "lead_time_median": 16.0,
+          "lead_time_p10": 11.0,
+          "mean_wasted_life_cycles": 16.43,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 5,
+          "warned_in_time": 0.16,
+          "lead_time_median": 14.0,
+          "lead_time_p10": 9.0,
+          "mean_wasted_life_cycles": 14.09,
+          "missed_or_late_lt5_cycles": 0.02
+        },
+        {
+          "threshold": 25,
+          "persistence": 1,
+          "warned_in_time": 0.81,
+          "lead_time_median": 24.0,
+          "lead_time_p10": 17.9,
+          "mean_wasted_life_cycles": 24.77,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 3,
+          "warned_in_time": 0.62,
+          "lead_time_median": 21.0,
+          "lead_time_p10": 15.0,
+          "mean_wasted_life_cycles": 21.29,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 5,
+          "warned_in_time": 0.4,
+          "lead_time_median": 18.0,
+          "lead_time_p10": 13.0,
+          "mean_wasted_life_cycles": 18.87,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 1,
+          "warned_in_time": 0.98,
+          "lead_time_median": 30.0,
+          "lead_time_p10": 22.0,
+          "mean_wasted_life_cycles": 30.21,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 3,
+          "warned_in_time": 0.88,
+          "lead_time_median": 27.0,
+          "lead_time_p10": 19.0,
+          "mean_wasted_life_cycles": 26.66,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 5,
+          "warned_in_time": 0.77,
+          "lead_time_median": 24.0,
+          "lead_time_p10": 16.9,
+          "mean_wasted_life_cycles": 23.73,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 35.0,
+          "lead_time_p10": 27.0,
+          "mean_wasted_life_cycles": 35.88,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 3,
+          "warned_in_time": 0.98,
+          "lead_time_median": 31.0,
+          "lead_time_p10": 23.0,
+          "mean_wasted_life_cycles": 31.75,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 5,
+          "warned_in_time": 0.93,
+          "lead_time_median": 29.0,
+          "lead_time_p10": 21.0,
+          "mean_wasted_life_cycles": 28.97,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 40.0,
+          "lead_time_p10": 30.9,
+          "mean_wasted_life_cycles": 41.05,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 36.0,
+          "lead_time_p10": 28.0,
+          "mean_wasted_life_cycles": 36.73,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 5,
+          "warned_in_time": 0.98,
+          "lead_time_median": 33.0,
+          "lead_time_p10": 25.9,
+          "mean_wasted_life_cycles": 33.92,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 46.0,
+          "lead_time_p10": 35.0,
+          "mean_wasted_life_cycles": 46.5,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 40.0,
+          "lead_time_p10": 32.0,
+          "mean_wasted_life_cycles": 41.84,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 38.0,
+          "lead_time_p10": 29.9,
+          "mean_wasted_life_cycles": 39.09,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 50.0,
+          "lead_time_p10": 39.9,
+          "mean_wasted_life_cycles": 51.13,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 46.0,
+          "lead_time_p10": 35.0,
+          "mean_wasted_life_cycles": 46.35,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 44.0,
+          "lead_time_p10": 33.0,
+          "mean_wasted_life_cycles": 43.38,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 58.5,
+          "lead_time_p10": 49.0,
+          "mean_wasted_life_cycles": 61.06,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 54.5,
+          "lead_time_p10": 44.0,
+          "mean_wasted_life_cycles": 55.92,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 5,
+          "warned_in_time": 1.0,
+          "lead_time_median": 52.0,
+          "lead_time_p10": 42.0,
+          "mean_wasted_life_cycles": 53.1,
+          "missed_or_late_lt5_cycles": 0.0
+        }
+      ]
+    },
+    "threshold/trend rule": {
+      "chosen": {
+        "threshold": 50,
+        "persistence": 3,
+        "warned_in_time": 0.96,
+        "lead_time_median": 27.0,
+        "lead_time_p10": 21.0,
+        "mean_wasted_life_cycles": 28.37,
+        "missed_or_late_lt5_cycles": 0.0
+      },
+      "grid": [
+        {
+          "threshold": 10,
+          "persistence": 1,
+          "warned_in_time": 0.01,
+          "lead_time_median": 8.0,
+          "lead_time_p10": 3.9000000000000004,
+          "mean_wasted_life_cycles": 8.22,
+          "missed_or_late_lt5_cycles": 0.25
+        },
+        {
+          "threshold": 10,
+          "persistence": 3,
+          "warned_in_time": 0.0,
+          "lead_time_median": 5.5,
+          "lead_time_p10": 1.0,
+          "mean_wasted_life_cycles": 6.01,
+          "missed_or_late_lt5_cycles": 0.41
+        },
+        {
+          "threshold": 10,
+          "persistence": 5,
+          "warned_in_time": 0.0,
+          "lead_time_median": 3.5,
+          "lead_time_p10": -1.0,
+          "mean_wasted_life_cycles": 4.17,
+          "missed_or_late_lt5_cycles": 0.56
+        },
+        {
+          "threshold": 15,
+          "persistence": 1,
+          "warned_in_time": 0.02,
+          "lead_time_median": 12.0,
+          "lead_time_p10": 7.0,
+          "mean_wasted_life_cycles": 11.6,
+          "missed_or_late_lt5_cycles": 0.01
+        },
+        {
+          "threshold": 15,
+          "persistence": 3,
+          "warned_in_time": 0.0,
+          "lead_time_median": 9.0,
+          "lead_time_p10": 4.0,
+          "mean_wasted_life_cycles": 9.39,
+          "missed_or_late_lt5_cycles": 0.11
+        },
+        {
+          "threshold": 15,
+          "persistence": 5,
+          "warned_in_time": 0.0,
+          "lead_time_median": 7.0,
+          "lead_time_p10": 2.0,
+          "mean_wasted_life_cycles": 7.4,
+          "missed_or_late_lt5_cycles": 0.28
+        },
+        {
+          "threshold": 20,
+          "persistence": 1,
+          "warned_in_time": 0.14,
+          "lead_time_median": 15.0,
+          "lead_time_p10": 9.0,
+          "mean_wasted_life_cycles": 14.82,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 3,
+          "warned_in_time": 0.04,
+          "lead_time_median": 13.0,
+          "lead_time_p10": 7.0,
+          "mean_wasted_life_cycles": 12.37,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 20,
+          "persistence": 5,
+          "warned_in_time": 0.0,
+          "lead_time_median": 11.0,
+          "lead_time_p10": 5.0,
+          "mean_wasted_life_cycles": 10.28,
+          "missed_or_late_lt5_cycles": 0.07
+        },
+        {
+          "threshold": 25,
+          "persistence": 1,
+          "warned_in_time": 0.38,
+          "lead_time_median": 18.0,
+          "lead_time_p10": 12.0,
+          "mean_wasted_life_cycles": 23.03,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 3,
+          "warned_in_time": 0.17,
+          "lead_time_median": 16.0,
+          "lead_time_p10": 10.0,
+          "mean_wasted_life_cycles": 15.64,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 25,
+          "persistence": 5,
+          "warned_in_time": 0.05,
+          "lead_time_median": 13.5,
+          "lead_time_p10": 8.0,
+          "mean_wasted_life_cycles": 13.27,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 1,
+          "warned_in_time": 0.6,
+          "lead_time_median": 20.0,
+          "lead_time_p10": 14.0,
+          "mean_wasted_life_cycles": 25.66,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 3,
+          "warned_in_time": 0.39,
+          "lead_time_median": 18.0,
+          "lead_time_p10": 12.0,
+          "mean_wasted_life_cycles": 18.54,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 30,
+          "persistence": 5,
+          "warned_in_time": 0.24,
+          "lead_time_median": 16.0,
+          "lead_time_p10": 9.0,
+          "mean_wasted_life_cycles": 16.01,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 1,
+          "warned_in_time": 0.78,
+          "lead_time_median": 24.0,
+          "lead_time_p10": 18.0,
+          "mean_wasted_life_cycles": 35.73,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 3,
+          "warned_in_time": 0.54,
+          "lead_time_median": 21.0,
+          "lead_time_p10": 14.0,
+          "mean_wasted_life_cycles": 20.96,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 35,
+          "persistence": 5,
+          "warned_in_time": 0.45,
+          "lead_time_median": 19.0,
+          "lead_time_p10": 12.0,
+          "mean_wasted_life_cycles": 18.75,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 1,
+          "warned_in_time": 0.88,
+          "lead_time_median": 26.5,
+          "lead_time_p10": 19.0,
+          "mean_wasted_life_cycles": 42.99,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 3,
+          "warned_in_time": 0.73,
+          "lead_time_median": 23.0,
+          "lead_time_p10": 17.0,
+          "mean_wasted_life_cycles": 23.66,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 40,
+          "persistence": 5,
+          "warned_in_time": 0.62,
+          "lead_time_median": 21.0,
+          "lead_time_p10": 15.0,
+          "mean_wasted_life_cycles": 21.09,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 1,
+          "warned_in_time": 0.98,
+          "lead_time_median": 29.0,
+          "lead_time_p10": 22.0,
+          "mean_wasted_life_cycles": 47.02,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 3,
+          "warned_in_time": 0.86,
+          "lead_time_median": 25.0,
+          "lead_time_p10": 19.0,
+          "mean_wasted_life_cycles": 26.07,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 45,
+          "persistence": 5,
+          "warned_in_time": 0.75,
+          "lead_time_median": 23.0,
+          "lead_time_p10": 16.9,
+          "mean_wasted_life_cycles": 23.55,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 32.0,
+          "lead_time_p10": 23.9,
+          "mean_wasted_life_cycles": 53.99,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 3,
+          "warned_in_time": 0.96,
+          "lead_time_median": 27.0,
+          "lead_time_p10": 21.0,
+          "mean_wasted_life_cycles": 28.37,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 50,
+          "persistence": 5,
+          "warned_in_time": 0.84,
+          "lead_time_median": 25.0,
+          "lead_time_p10": 19.0,
+          "mean_wasted_life_cycles": 25.5,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 1,
+          "warned_in_time": 1.0,
+          "lead_time_median": 39.0,
+          "lead_time_p10": 29.0,
+          "mean_wasted_life_cycles": 67.2,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 3,
+          "warned_in_time": 1.0,
+          "lead_time_median": 32.0,
+          "lead_time_p10": 25.8,
+          "mean_wasted_life_cycles": 44.57,
+          "missed_or_late_lt5_cycles": 0.0
+        },
+        {
+          "threshold": 60,
+          "persistence": 5,
+          "warned_in_time": 0.97,
+          "lead_time_median": 29.0,
+          "lead_time_p10": 22.0,
+          "mean_wasted_life_cycles": 30.56,
+          "missed_or_late_lt5_cycles": 0.0
+        }
+      ]
+    }
+  },
+  "deployed_setting": {
+    "threshold": 30,
+    "persistence": 3,
+    "warned_in_time": 1.0,
+    "lead_time_median": 35.5,
+    "lead_time_p10": 26.0,
+    "mean_wasted_life_cycles": 39.66,
+    "missed_or_late_lt5_cycles": 0.0
+  },
+  "width_quantile_on_calibration": {
+    "0.8": {
+      "share_reviewed": 0.20041872387402906,
+      "mean_abs_error_wide": 11.465324234705394,
+      "mean_abs_error_other": 6.193903213237495
+    },
+    "0.9": {
+      "share_reviewed": 0.10004850958739016,
+      "mean_abs_error_wide": 11.844857021768352,
+      "mean_abs_error_other": 6.739386191534342
+    },
+    "0.95": {
+      "share_reviewed": 0.05002425479369508,
+      "mean_abs_error_wide": 11.742470069790464,
+      "mean_abs_error_other": 7.01364666102851
     }
   },
   "fixed_schedule": {
@@ -52,9 +928,5 @@
     "min": 128,
     "median": 199.0,
     "max": 362
-  },
-  "benefit": {
-    "wasted_life_vs_no_failure_schedule_cycles": 42.38999999999999,
-    "relative_waste_reduction": 0.5332746257390866
   }
 }

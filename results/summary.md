@@ -2,13 +2,55 @@
 
 | Req | Acceptance criterion | Measured | Status |
 |---|---|---|---|
-| MR-01 | RMSE <= 1.05 x reproduced baseline | ratio max over 5 seeds = 0.715; RMSE 12.40 +/- 0.63 vs baseline 18.70 | PASS |
-| MR-02 | PICP in [0.85, 0.95] | PICP 0.909 +/- 0.012; width 28.8; lower-tail violation 0.046 | PASS |
-| SR-01 | recall >= 95 %, clean FP <= 5 % | recall 0.997; clean FP 0.0008 | PASS |
-| SR-02 | 100 % fallback in critical tests, no numeric RUL | 100% of 344 critical records; numeric RUL shown = 0 | PASS |
-| SR-03 | 100 % of below-threshold cases queued with reason | missed escalations = 0 / 54; 3 cases | PASS |
-| SR-04 | p95 <= 500 ms over 1000 requests | p95 67.9 ms; p99 83.3 ms; RSS 243 MB | PASS |
-| SR-05 | 100 % of decisions logged, versioned | 3604/3604 logged; chain valid=True; tamper detected=True | PASS |
+| MR-01 | RMSE <= 1.05 x reproduced baseline | RMSE 12.20 +/- 0.86; published method re-implemented 16.18 (same split), 15.75 (point model on all engines); largest per-seed ratio 0.845 | PASS |
+| MR-02 | PICP in [0.85, 0.95], five seeds | PICP 0.915 +/- 0.021; width 30.2; truth below lower bound 2.9%, above upper 5.7% | PASS |
+| SR-01 | recall >= 95 %, clean FP <= 5 % | episode recall 0.999; clean records flagged 0.14% | PASS |
+| SR-02 | 100 % fallback in critical tests, no numeric RUL | 100.0% of 1186 records after detection (numeric RUL shown: 0); 82.4% of 1440 counted from onset | PASS after detection, not from onset |
+| SR-03 | all high-risk or uncertain results queued with a reason | hold-out engines: 100.0% of 420 records with true RUL <= 20 sent to a person or withheld; 20/20 engines flagged 20+ cycles ahead; gate rule missed 0/1156 | PASS |
+| SR-04 | p95 <= 500 ms over 1000 requests | p95 18.7 ms in the service, 38.4 ms over the HTTP API; memory 193 MB | PASS |
+| SR-05 | 100 % of decisions, inputs and overrides logged | 644/644 decisions, inputs 100%; kept after restart=True; tamper detected=True | PASS |
 | SR-06 | reject 20/20 unauthorised attempts | 20/20 rejected, 20 logged | PASS |
 
-**Maintenance outcome (hold-out run-to-failure, 100 engine runs):** system alerts a median 35 cycles before failure; mean wasted life 37 cycles vs 79 for the no-failure fixed schedule (53% reduction).
+## What the table does not say
+
+- MR-01: our re-implementation of the published method reaches RMSE 15.75 against a published 13.26. Our model against the published figure: 12.20 (largest seed ratio 0.981).
+- MR-02 is met on the capped target. On records below the cap PICP is 0.876; against uncapped RUL it is 0.344; at the final test cycle 0.872. Near failure (true RUL <= 20) the median upper bound is 25 cycles.
+- MR-02 is weaker on whole run-to-failure lives: on the 20 hold-out engines of seed 0, PICP is 0.830 and the truth is below the lower bound in 11.2% of records.
+- SR-01 recall depends on fault size: slow bias of 2 / 4 / 8 noise standard deviations is found in 57% / 98% / 100% of cases. Recall by type: missing 1.00, stuck 1.00, spike 1.00, range 1.00, bias 0.99, stale 1.00.
+- SR-02, slow bias on a critical sensor: 95/96 episodes lead to fallback, median delay 2.0 cycles; 90% of affected records are withheld.
+- SR-03 catches high-risk records, not wrong predictions in general: only 20% of the 461 records with error above 20 cycles were routed. Review load on run-to-failure engines is 30% of records.
+
+## System against standalone model (records inside fault windows)
+
+Unsafe per record counts withheld records as safe; most of the reduction comes from withholding, so the rate among records that still show a RUL is given too.
+
+| Scenario | Unsafe outputs: standalone | system | system, among shown RULs | records showing a RUL | unsafe and not flagged: system | reduction, 95 % interval over engines |
+|---|---|---|---|---|---|---|
+| mixed_faults | 5.1% | 2.1% | 3.5% | 59% | 1.3% | +0.7 to +6.0 points |
+| critical_faults | 10.1% | 2.3% | 9.4% | 24% | 1.4% | +3.8 to +12.6 points |
+| slow_bias | 8.5% | 0.5% | 5.8% | 9% | 0.0% | +3.9 to +12.9 points |
+
+## Maintenance outcome (100 hold-out run-to-failure engine runs)
+
+Each rule's threshold was chosen on calibration engines the same way. Tuned like this, the interval-based rule is no better at timing maintenance than the point model or the simple trend rule; all three beat a fixed schedule.
+
+| Rule | warned 20+ cycles ahead | median lead | mean wasted life |
+|---|---|---|---|
+| system (CQR lower bound) | 94% | 28 | 31 |
+| point GBR only | 98% | 29 | 30 |
+| threshold/trend rule | 96% | 27 | 29 |
+| fixed schedule, no failures (min life) | fails in service: 0% | - | 79 |
+| fixed schedule, 5% failures | fails in service: 5% | - | 62 |
+| fixed schedule, 10% failures | fails in service: 9% | - | 55 |
+
+## Monitoring
+
+| Drift test (20 engines per window) | warning | alert |
+|---|---|---|
+| clean test engines | 24% | 0% |
+| s11 s12 shift 1 noise sd | 99% | 22% |
+| s11 s12 shift 2 noise sd | 100% | 100% |
+| s11 s12 shift 4 noise sd | 100% | 100% |
+| clean engines, PSI on raw readings (not used) | 100% | 98% |
+
+Delayed-label monitor with four sensors biased by one training standard deviation: PICP 0.916, mean residual -5.4 cycles, no alert.

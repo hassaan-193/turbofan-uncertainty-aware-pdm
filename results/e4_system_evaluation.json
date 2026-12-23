@@ -2,153 +2,258 @@
   "scenarios": {
     "clean": {
       "standalone_all": {
-        "records": 3674,
+        "records": 13096,
         "displayed_fraction": 1.0,
         "fallback_fraction": 0.0,
         "review_fraction": 0.0,
-        "rmse_displayed": 8.701578700556126,
-        "uncovered_rate_displayed": 0.07593903102885138,
-        "optimistic_gt20_rate_displayed": 0.017419706042460535,
-        "unsafe_per_record": 0.03429504627109418
+        "rmse_displayed": 10.177868877198163,
+        "uncovered_rate_displayed": 0.07605375687232743,
+        "optimistic_gt20_rate_displayed": 0.04390653634697617,
+        "unsafe_per_record": 0.04680818570555895,
+        "unsafe_unflagged_per_record": 0.04680818570555895
       },
       "system_all": {
-        "records": 3674,
-        "displayed_fraction": 1.0,
-        "fallback_fraction": 0.0,
-        "review_fraction": 0.014697876973326075,
-        "rmse_displayed": 8.701578700556126,
-        "uncovered_rate_displayed": 0.07593903102885138,
-        "optimistic_gt20_rate_displayed": 0.017419706042460535,
-        "unsafe_per_record": 0.03429504627109418
+        "records": 13096,
+        "displayed_fraction": 0.9996945632254124,
+        "fallback_fraction": 0.00030543677458766036,
+        "review_fraction": 0.13454489920586438,
+        "rmse_displayed": 10.17986415897086,
+        "uncovered_rate_displayed": 0.076076993583868,
+        "optimistic_gt20_rate_displayed": 0.04384356859150626,
+        "unsafe_per_record": 0.04673182651191203,
+        "unsafe_unflagged_per_record": 0.03420891875381796
       },
       "standalone_fault_window": {},
       "system_fault_window": {},
-      "n_engines": 30,
-      "seconds": 196.0
+      "unsafe_reduction_ci95": null,
+      "n_engines": 100,
+      "seconds": 371.7
     },
     "mixed_faults": {
       "standalone_all": {
-        "records": 3604,
+        "records": 12955,
         "displayed_fraction": 1.0,
         "fallback_fraction": 0.0,
         "review_fraction": 0.0,
-        "rmse_displayed": 9.515691433770176,
-        "uncovered_rate_displayed": 0.06936736958934517,
-        "optimistic_gt20_rate_displayed": 0.018590455049944506,
-        "unsafe_per_record": 0.02885682574916759
+        "rmse_displayed": 11.233872892382394,
+        "uncovered_rate_displayed": 0.08784253184098803,
+        "optimistic_gt20_rate_displayed": 0.045001929756850634,
+        "unsafe_per_record": 0.04839830181397144,
+        "unsafe_unflagged_per_record": 0.04839830181397144
       },
       "system_all": {
-        "records": 3604,
-        "displayed_fraction": 0.9470033296337403,
-        "fallback_fraction": 0.05299667036625971,
-        "review_fraction": 0.01553829078801332,
-        "rmse_displayed": 8.76733184212266,
-        "uncovered_rate_displayed": 0.07266334602988574,
-        "optimistic_gt20_rate_displayed": 0.0187518312335189,
-        "unsafe_per_record": 0.02774694783573807
+        "records": 12955,
+        "displayed_fraction": 0.8785796989579313,
+        "fallback_fraction": 0.1214203010420687,
+        "review_fraction": 0.1654187572365882,
+        "rmse_displayed": 9.931606983070116,
+        "uncovered_rate_displayed": 0.06958355297838692,
+        "optimistic_gt20_rate_displayed": 0.04164470216130733,
+        "unsafe_per_record": 0.039135468930914706,
+        "unsafe_unflagged_per_record": 0.026707834812813587
       },
       "standalone_fault_window": {
-        "records": 894,
+        "records": 3731,
         "displayed_fraction": 1.0,
         "fallback_fraction": 0.0,
         "review_fraction": 0.0,
-        "rmse_displayed": 12.016353622981095,
-        "uncovered_rate_displayed": 0.08501118568232663,
-        "optimistic_gt20_rate_displayed": 0.020134228187919462,
-        "unsafe_per_record": 0.035794183445190156
+        "rmse_displayed": 13.672645734904151,
+        "uncovered_rate_displayed": 0.12355936746180649,
+        "optimistic_gt20_rate_displayed": 0.047708389171803804,
+        "unsafe_per_record": 0.050924685071026536,
+        "unsafe_unflagged_per_record": 0.050924685071026536
       },
       "system_fault_window": {
-        "records": 894,
-        "displayed_fraction": 0.7885906040268457,
-        "fallback_fraction": 0.21140939597315436,
-        "review_fraction": 0.01901565995525727,
-        "rmse_displayed": 10.722420987331022,
-        "uncovered_rate_displayed": 0.09361702127659574,
-        "optimistic_gt20_rate_displayed": 0.02553191489361702,
-        "unsafe_per_record": 0.029082774049217
+        "records": 3731,
+        "displayed_fraction": 0.5904583221656392,
+        "fallback_fraction": 0.40954167783436074,
+        "review_fraction": 0.2602519431787724,
+        "rmse_displayed": 10.394703814184348,
+        "uncovered_rate_displayed": 0.06808896958692692,
+        "optimistic_gt20_rate_displayed": 0.03404448479346346,
+        "unsafe_per_record": 0.020905923344947737,
+        "unsafe_unflagged_per_record": 0.013401232913428035
       },
-      "n_engines": 28,
-      "seconds": 204.3
+      "unsafe_reduction_ci95": [
+        0.0069947102610105364,
+        0.06048253785832729
+      ],
+      "n_engines": 96,
+      "seconds": 298.5
     },
     "critical_faults": {
       "standalone_all": {
-        "records": 3604,
+        "records": 12955,
         "displayed_fraction": 1.0,
         "fallback_fraction": 0.0,
         "review_fraction": 0.0,
-        "rmse_displayed": 8.751387618240594,
-        "uncovered_rate_displayed": 0.07214206437291898,
-        "optimistic_gt20_rate_displayed": 0.01553829078801332,
-        "unsafe_per_record": 0.029966703662597113
+        "rmse_displayed": 10.376619498752346,
+        "uncovered_rate_displayed": 0.07904284060208414,
+        "optimistic_gt20_rate_displayed": 0.04461597838672327,
+        "unsafe_per_record": 0.04731763797761482,
+        "unsafe_unflagged_per_record": 0.04731763797761482
       },
       "system_all": {
-        "records": 3604,
-        "displayed_fraction": 0.8890122086570478,
-        "fallback_fraction": 0.11098779134295228,
-        "review_fraction": 0.014983351831298557,
-        "rmse_displayed": 8.679365880226408,
-        "uncovered_rate_displayed": 0.07397003745318352,
-        "optimistic_gt20_rate_displayed": 0.016229712858926344,
-        "unsafe_per_record": 0.02358490566037736
+        "records": 12955,
+        "displayed_fraction": 0.8927827093786183,
+        "fallback_fraction": 0.1072172906213817,
+        "review_fraction": 0.13153222693940564,
+        "rmse_displayed": 9.973742242322595,
+        "uncovered_rate_displayed": 0.08006225142659519,
+        "optimistic_gt20_rate_displayed": 0.03752377658654678,
+        "unsafe_per_record": 0.03620223851794674,
+        "unsafe_unflagged_per_record": 0.026167502894635274
       },
       "standalone_fault_window": {
-        "records": 530,
+        "records": 1822,
         "displayed_fraction": 1.0,
         "fallback_fraction": 0.0,
         "review_fraction": 0.0,
-        "rmse_displayed": 9.149297905761795,
-        "uncovered_rate_displayed": 0.045283018867924525,
-        "optimistic_gt20_rate_displayed": 0.01509433962264151,
-        "unsafe_per_record": 0.05471698113207547
+        "rmse_displayed": 13.29411462289041,
+        "uncovered_rate_displayed": 0.07683863885839737,
+        "optimistic_gt20_rate_displayed": 0.10098792535675083,
+        "unsafe_per_record": 0.10098792535675083,
+        "unsafe_unflagged_per_record": 0.10098792535675083
       },
       "system_fault_window": {
-        "records": 530,
-        "displayed_fraction": 0.24528301886792453,
-        "fallback_fraction": 0.7547169811320755,
-        "review_fraction": 0.0,
-        "rmse_displayed": 8.739771626094772,
-        "uncovered_rate_displayed": 0.023076923076923078,
-        "optimistic_gt20_rate_displayed": 0.03076923076923077,
-        "unsafe_per_record": 0.011320754716981131
+        "records": 1822,
+        "displayed_fraction": 0.2398463227222832,
+        "fallback_fraction": 0.7601536772777168,
+        "review_fraction": 0.05982436882546652,
+        "rmse_displayed": 13.315548535980183,
+        "uncovered_rate_displayed": 0.09610983981693363,
+        "optimistic_gt20_rate_displayed": 0.09382151029748284,
+        "unsafe_per_record": 0.022502744237102086,
+        "unsafe_unflagged_per_record": 0.014270032930845226
       },
-      "n_engines": 28,
-      "seconds": 186.5
+      "unsafe_reduction_ci95": [
+        0.038419319429198684,
+        0.12554824561403508
+      ],
+      "n_engines": 96,
+      "seconds": 342.4
+    },
+    "slow_bias": {
+      "standalone_all": {
+        "records": 12955,
+        "displayed_fraction": 1.0,
+        "fallback_fraction": 0.0,
+        "review_fraction": 0.0,
+        "rmse_displayed": 11.896978268371084,
+        "uncovered_rate_displayed": 0.0961790814357391,
+        "optimistic_gt20_rate_displayed": 0.040756464685449634,
+        "unsafe_per_record": 0.042994982632188344,
+        "unsafe_unflagged_per_record": 0.042994982632188344
+      },
+      "system_all": {
+        "records": 12955,
+        "displayed_fraction": 0.7599382477807797,
+        "fallback_fraction": 0.24006175221922038,
+        "review_fraction": 0.11408722500964878,
+        "rmse_displayed": 9.057147209306443,
+        "uncovered_rate_displayed": 0.07567293042153378,
+        "optimistic_gt20_rate_displayed": 0.022651091924834943,
+        "unsafe_per_record": 0.019529139328444616,
+        "unsafe_unflagged_per_record": 0.013585488228483211
+      },
+      "standalone_fault_window": {
+        "records": 3172,
+        "displayed_fraction": 1.0,
+        "fallback_fraction": 0.0,
+        "review_fraction": 0.0,
+        "rmse_displayed": 17.748660889928182,
+        "uncovered_rate_displayed": 0.17276166456494324,
+        "optimistic_gt20_rate_displayed": 0.08448928121059268,
+        "unsafe_per_record": 0.08511979823455233,
+        "unsafe_unflagged_per_record": 0.08511979823455233
+      },
+      "system_fault_window": {
+        "records": 3172,
+        "displayed_fraction": 0.09300126103404792,
+        "fallback_fraction": 0.9069987389659521,
+        "review_fraction": 0.06683480453972257,
+        "rmse_displayed": 16.842081875080368,
+        "uncovered_rate_displayed": 0.2,
+        "optimistic_gt20_rate_displayed": 0.0576271186440678,
+        "unsafe_per_record": 0.005359394703656999,
+        "unsafe_unflagged_per_record": 0.0
+      },
+      "unsafe_reduction_ci95": [
+        0.03883049085114499,
+        0.12880989758404213
+      ],
+      "n_engines": 96,
+      "seconds": 284.3
     }
   },
   "SR-02": {
-    "critical_records": 344,
+    "critical_records": 1186,
     "fallback_fraction": 1.0,
     "numeric_rul_shown": 0,
-    "standalone_numeric_rul_shown": 344,
-    "standalone_rmse_in_critical_window": 8.98307422935973,
-    "false_fallback_rate_clean": 0.0,
-    "false_fallback_rate_mixed_outside_windows": 0.0007380073800738007,
-    "strict_window": {
-      "records": 420,
-      "fallback_fraction": 0.819047619047619,
-      "numeric_rul_shown": 76,
-      "note": "strict window includes the detection-latency cycles (persistence / 8-sample stuck rule), where no rule-based monitor can yet know"
+    "standalone_numeric_rul_shown": 1186,
+    "standalone_rmse_in_critical_window": 13.131048517013324,
+    "false_fallback_rate_clean": 0.00030543677458766036,
+    "false_fallback_rate_mixed_outside_windows": 0.004878577623590633,
+    "from_fault_onset": {
+      "records": 1440,
+      "fallback_fraction": 0.8236111111111111,
+      "numeric_rul_shown": 254,
+      "note": "includes the detection delay (3-cycle persistence, 8-sample stuck rule)"
     },
-    "pass": true
+    "by_kind": {
+      "critical_channel_loss": {
+        "after_detection": 1.0,
+        "from_onset": 0.8666666666666667
+      },
+      "multi_dropout": {
+        "after_detection": 1.0,
+        "from_onset": 1.0
+      },
+      "multi_stuck": {
+        "after_detection": 1.0,
+        "from_onset": 0.6
+      }
+    },
+    "pass": true,
+    "pass_from_onset": false,
+    "slow_bias": {
+      "episodes": 96,
+      "detected": 95,
+      "median_delay_cycles": 2.0,
+      "fallback_fraction_from_onset": 0.8961593172119487,
+      "standalone_rmse": 17.63182273363407,
+      "system_displayed_rmse": 16.651620925548393,
+      "standalone_optimistic_gt20": 0.07574679943100995
+    }
   },
   "SR-03": {
-    "records_requiring_review": 54,
+    "engines": 20,
+    "records": 3833,
+    "high_risk_records": 420,
+    "high_risk_routed_fraction": 1.0,
+    "engines_routed_before_horizon": 20,
+    "large_error_records": 461,
+    "large_error_routed_fraction": 0.19956616052060738,
+    "routed_fraction_all": 0.30237411948865117,
+    "records_requiring_review": 1156,
     "missed_escalations": 0,
-    "cases_opened": 3,
-    "engines": 30,
-    "engines_with_case": 3,
-    "review_record_fraction": 0.014697876973326075,
+    "cases_opened": 20,
     "reason_counts": {
-      "high_risk_lower_bound": 3,
-      "wide_interval": 2
+      "high_risk_lower_bound": 20,
+      "wide_interval": 18,
+      "degraded_inputs_imputed": 2,
+      "sensor_disagreement": 2
     },
     "all_cases_have_reason": true,
     "pass": true
   },
   "SR-05": {
-    "records_ingested": 3604,
-    "decision_log_entries": 3604,
+    "records_ingested": 644,
+    "decision_log_entries": 644,
     "complete_fraction": 1.0,
+    "inputs_logged_fraction": 1.0,
+    "override_logged": true,
+    "records_kept_after_restart": true,
     "hash_chain_valid": true,
     "tamper_detected": true,
     "pass": true
@@ -157,8 +262,31 @@
     "attempts": 20,
     "rejected": 20,
     "logged_denials": 20,
-    "legitimate_actions_allowed": "5/5",
+    "legitimate_actions_allowed": "7/7",
     "pass": true
+  },
+  "restart": {
+    "engines": 25,
+    "no restart": {
+      "numeric_rul_shown": 25,
+      "mean_error_cycles": 2.470805087875565,
+      "truth_below_lower_bound": 0.0
+    },
+    "restart, state kept": {
+      "numeric_rul_shown": 25,
+      "mean_error_cycles": 2.470805087875565,
+      "truth_below_lower_bound": 0.0
+    },
+    "restart, state lost (system)": {
+      "numeric_rul_shown": 0,
+      "mean_error_cycles": null,
+      "truth_below_lower_bound": null
+    },
+    "restart, state lost (standalone)": {
+      "numeric_rul_shown": 25,
+      "mean_error_cycles": 99.22123023692521,
+      "truth_below_lower_bound": 1.0
+    }
   },
   "service_fault_handling": {
     "malformed_messages": {
@@ -169,205 +297,397 @@
     "stale_timestamps": {
       "stale_cycles": 10,
       "fallback_after_persistence": 6,
-      "expected": 6
+      "expected": 6,
+      "old_result_withheld": true
     },
     "model_outage": {
       "outage_records": 30,
       "fallback_fraction": 1.0,
-      "recovery_records_after_restore": 0,
-      "numeric_rul_during_outage": 0
+      "numeric_rul_during_outage": 0,
+      "recovery_records_after_restore": 0
     },
     "maintenance_interface_outage": {
       "events_queued": 60,
+      "queued_after_restart": 60,
       "delivered_after_restore": 60,
-      "duplicates": 0,
-      "backlog_after_flush": 0
+      "backlog_after_flush": 0,
+      "records_resent": 60,
+      "suppressed_as_duplicate": 60,
+      "new_events_from_resend": 0,
+      "new_decisions_from_resend": 0
     }
   },
-  "ablation_15_engines": {
+  "ablation": {
     "mixed_faults": {
       "standalone model": {
         "all": {
-          "records": 1787,
+          "records": 12955,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.766357351565544,
-          "uncovered_rate_displayed": 0.06994963626189143,
-          "optimistic_gt20_rate_displayed": 0.01790710688304421,
-          "unsafe_per_record": 0.02294348069390039
+          "rmse_displayed": 11.233872892382394,
+          "uncovered_rate_displayed": 0.08784253184098803,
+          "optimistic_gt20_rate_displayed": 0.045001929756850634,
+          "unsafe_per_record": 0.04839830181397144,
+          "unsafe_unflagged_per_record": 0.04839830181397144
         },
         "fault_window": {
-          "records": 471,
+          "records": 3731,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 11.229207838111602,
-          "uncovered_rate_displayed": 0.07643312101910828,
-          "optimistic_gt20_rate_displayed": 0.02335456475583864,
-          "unsafe_per_record": 0.036093418259023353
+          "rmse_displayed": 13.672645734904151,
+          "uncovered_rate_displayed": 0.12355936746180649,
+          "optimistic_gt20_rate_displayed": 0.047708389171803804,
+          "unsafe_per_record": 0.050924685071026536,
+          "unsafe_unflagged_per_record": 0.050924685071026536
         }
       },
-      "+ schema/sensor monitor + imputation": {
+      "+ rule monitor and imputation": {
         "all": {
-          "records": 1787,
+          "records": 12955,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.843615641480625,
-          "uncovered_rate_displayed": 0.07778399552322328,
-          "optimistic_gt20_rate_displayed": 0.016787912702853944,
-          "unsafe_per_record": 0.02630106323447118
+          "rmse_displayed": 10.91703823397904,
+          "uncovered_rate_displayed": 0.08406020841373987,
+          "optimistic_gt20_rate_displayed": 0.04569664222307989,
+          "unsafe_per_record": 0.04909301428020069,
+          "unsafe_unflagged_per_record": 0.04909301428020069
         },
         "fault_window": {
-          "records": 471,
+          "records": 3731,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 11.319432694590619,
-          "uncovered_rate_displayed": 0.0870488322717622,
-          "optimistic_gt20_rate_displayed": 0.02335456475583864,
-          "unsafe_per_record": 0.04246284501061571
+          "rmse_displayed": 13.007074603150382,
+          "uncovered_rate_displayed": 0.1139104797641383,
+          "optimistic_gt20_rate_displayed": 0.04878048780487805,
+          "unsafe_per_record": 0.05172875904583222,
+          "unsafe_unflagged_per_record": 0.05172875904583222
+        }
+      },
+      "+ cross-sensor bias check": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 10.392092823849177,
+          "uncovered_rate_displayed": 0.07904284060208414,
+          "optimistic_gt20_rate_displayed": 0.045465071401003476,
+          "unsafe_per_record": 0.04870706291007333,
+          "unsafe_unflagged_per_record": 0.04870706291007333
+        },
+        "fault_window": {
+          "records": 3731,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 11.603448586301909,
+          "uncovered_rate_displayed": 0.10077727150897883,
+          "optimistic_gt20_rate_displayed": 0.05012061109622085,
+          "unsafe_per_record": 0.05333690699544358,
+          "unsafe_unflagged_per_record": 0.05333690699544358
         }
       },
       "+ safe fallback": {
         "all": {
-          "records": 1787,
-          "displayed_fraction": 0.949076664801343,
-          "fallback_fraction": 0.050923335198656966,
+          "records": 12955,
+          "displayed_fraction": 0.8785796989579313,
+          "fallback_fraction": 0.1214203010420687,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.409542022116298,
-          "uncovered_rate_displayed": 0.07783018867924528,
-          "optimistic_gt20_rate_displayed": 0.01768867924528302,
-          "unsafe_per_record": 0.023503077783995522
+          "rmse_displayed": 9.931606983070116,
+          "uncovered_rate_displayed": 0.06958355297838692,
+          "optimistic_gt20_rate_displayed": 0.04164470216130733,
+          "unsafe_per_record": 0.039135468930914706,
+          "unsafe_unflagged_per_record": 0.039135468930914706
         },
         "fault_window": {
-          "records": 471,
-          "displayed_fraction": 0.8067940552016986,
-          "fallback_fraction": 0.1932059447983015,
+          "records": 3731,
+          "displayed_fraction": 0.5904583221656392,
+          "fallback_fraction": 0.40954167783436074,
           "review_fraction": 0.0,
-          "rmse_displayed": 10.327578148440129,
-          "uncovered_rate_displayed": 0.08947368421052632,
-          "optimistic_gt20_rate_displayed": 0.02894736842105263,
-          "unsafe_per_record": 0.03184713375796178
+          "rmse_displayed": 10.394703814184348,
+          "uncovered_rate_displayed": 0.06808896958692692,
+          "optimistic_gt20_rate_displayed": 0.03404448479346346,
+          "unsafe_per_record": 0.020905923344947737,
+          "unsafe_unflagged_per_record": 0.020905923344947737
         }
       },
-      "full system (+ uncertainty-gated review)": {
+      "full system (+ review gate)": {
         "all": {
-          "records": 1787,
-          "displayed_fraction": 0.9468382764409625,
-          "fallback_fraction": 0.05316172355903749,
-          "review_fraction": 0.0,
-          "rmse_displayed": 8.41943836599992,
-          "uncovered_rate_displayed": 0.07801418439716312,
-          "optimistic_gt20_rate_displayed": 0.01773049645390071,
-          "unsafe_per_record": 0.023503077783995522
+          "records": 12955,
+          "displayed_fraction": 0.8785796989579313,
+          "fallback_fraction": 0.1214203010420687,
+          "review_fraction": 0.1654187572365882,
+          "rmse_displayed": 9.931606983070116,
+          "uncovered_rate_displayed": 0.06958355297838692,
+          "optimistic_gt20_rate_displayed": 0.04164470216130733,
+          "unsafe_per_record": 0.039135468930914706,
+          "unsafe_unflagged_per_record": 0.026707834812813587
         },
         "fault_window": {
-          "records": 471,
-          "displayed_fraction": 0.8067940552016986,
-          "fallback_fraction": 0.1932059447983015,
-          "review_fraction": 0.0,
-          "rmse_displayed": 10.327578148440129,
-          "uncovered_rate_displayed": 0.08947368421052632,
-          "optimistic_gt20_rate_displayed": 0.02894736842105263,
-          "unsafe_per_record": 0.03184713375796178
+          "records": 3731,
+          "displayed_fraction": 0.5904583221656392,
+          "fallback_fraction": 0.40954167783436074,
+          "review_fraction": 0.2602519431787724,
+          "rmse_displayed": 10.394703814184348,
+          "uncovered_rate_displayed": 0.06808896958692692,
+          "optimistic_gt20_rate_displayed": 0.03404448479346346,
+          "unsafe_per_record": 0.020905923344947737,
+          "unsafe_unflagged_per_record": 0.013401232913428035
         }
       }
     },
     "critical_faults": {
       "standalone model": {
         "all": {
-          "records": 1787,
+          "records": 12955,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.739943363924837,
-          "uncovered_rate_displayed": 0.08393956351426973,
-          "optimistic_gt20_rate_displayed": 0.017347509792949075,
-          "unsafe_per_record": 0.03077783995523223
+          "rmse_displayed": 10.376619498752346,
+          "uncovered_rate_displayed": 0.07904284060208414,
+          "optimistic_gt20_rate_displayed": 0.04461597838672327,
+          "unsafe_per_record": 0.04731763797761482,
+          "unsafe_unflagged_per_record": 0.04731763797761482
         },
         "fault_window": {
-          "records": 283,
+          "records": 1822,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 9.635767892351566,
-          "uncovered_rate_displayed": 0.08480565371024736,
-          "optimistic_gt20_rate_displayed": 0.007067137809187279,
-          "unsafe_per_record": 0.0812720848056537
+          "rmse_displayed": 13.29411462289041,
+          "uncovered_rate_displayed": 0.07683863885839737,
+          "optimistic_gt20_rate_displayed": 0.10098792535675083,
+          "unsafe_per_record": 0.10098792535675083,
+          "unsafe_unflagged_per_record": 0.10098792535675083
         }
       },
-      "+ schema/sensor monitor + imputation": {
+      "+ rule monitor and imputation": {
         "all": {
-          "records": 1787,
+          "records": 12955,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.784890647053324,
-          "uncovered_rate_displayed": 0.07946278679350867,
-          "optimistic_gt20_rate_displayed": 0.017347509792949075,
-          "unsafe_per_record": 0.02518186905428092
+          "rmse_displayed": 10.376444284904771,
+          "uncovered_rate_displayed": 0.07904284060208414,
+          "optimistic_gt20_rate_displayed": 0.04461597838672327,
+          "unsafe_per_record": 0.04731763797761482,
+          "unsafe_unflagged_per_record": 0.04731763797761482
         },
         "fault_window": {
-          "records": 283,
+          "records": 1822,
           "displayed_fraction": 1.0,
           "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 9.811138672549871,
-          "uncovered_rate_displayed": 0.06007067137809187,
-          "optimistic_gt20_rate_displayed": 0.007067137809187279,
-          "unsafe_per_record": 0.045936395759717315
+          "rmse_displayed": 13.29411462289041,
+          "uncovered_rate_displayed": 0.07683863885839737,
+          "optimistic_gt20_rate_displayed": 0.10098792535675083,
+          "unsafe_per_record": 0.10098792535675083,
+          "unsafe_unflagged_per_record": 0.10098792535675083
+        }
+      },
+      "+ cross-sensor bias check": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 10.376972051675853,
+          "uncovered_rate_displayed": 0.07904284060208414,
+          "optimistic_gt20_rate_displayed": 0.0445387881126978,
+          "unsafe_per_record": 0.047240447703589344,
+          "unsafe_unflagged_per_record": 0.047240447703589344
+        },
+        "fault_window": {
+          "records": 1822,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 13.291676124274268,
+          "uncovered_rate_displayed": 0.07683863885839737,
+          "optimistic_gt20_rate_displayed": 0.10098792535675083,
+          "unsafe_per_record": 0.10098792535675083,
+          "unsafe_unflagged_per_record": 0.10098792535675083
         }
       },
       "+ safe fallback": {
         "all": {
-          "records": 1787,
-          "displayed_fraction": 0.8796866256295467,
-          "fallback_fraction": 0.12031337437045328,
+          "records": 12955,
+          "displayed_fraction": 0.8927827093786183,
+          "fallback_fraction": 0.1072172906213817,
           "review_fraction": 0.0,
-          "rmse_displayed": 8.60272782296309,
-          "uncovered_rate_displayed": 0.08142493638676845,
-          "optimistic_gt20_rate_displayed": 0.019720101781170483,
-          "unsafe_per_record": 0.020145495243424735
+          "rmse_displayed": 9.973742242322595,
+          "uncovered_rate_displayed": 0.08006225142659519,
+          "optimistic_gt20_rate_displayed": 0.03752377658654678,
+          "unsafe_per_record": 0.03620223851794674,
+          "unsafe_unflagged_per_record": 0.03620223851794674
         },
         "fault_window": {
-          "records": 283,
-          "displayed_fraction": 0.24028268551236748,
-          "fallback_fraction": 0.7597173144876325,
+          "records": 1822,
+          "displayed_fraction": 0.2398463227222832,
+          "fallback_fraction": 0.7601536772777168,
           "review_fraction": 0.0,
-          "rmse_displayed": 9.131028298044372,
-          "uncovered_rate_displayed": 0.04411764705882353,
-          "optimistic_gt20_rate_displayed": 0.029411764705882353,
-          "unsafe_per_record": 0.014134275618374558
+          "rmse_displayed": 13.315548535980183,
+          "uncovered_rate_displayed": 0.09610983981693363,
+          "optimistic_gt20_rate_displayed": 0.09382151029748284,
+          "unsafe_per_record": 0.022502744237102086,
+          "unsafe_unflagged_per_record": 0.022502744237102086
         }
       },
-      "full system (+ uncertainty-gated review)": {
+      "full system (+ review gate)": {
         "all": {
-          "records": 1787,
-          "displayed_fraction": 0.8796866256295467,
-          "fallback_fraction": 0.12031337437045328,
-          "review_fraction": 0.0,
-          "rmse_displayed": 8.60272782296309,
-          "uncovered_rate_displayed": 0.08142493638676845,
-          "optimistic_gt20_rate_displayed": 0.019720101781170483,
-          "unsafe_per_record": 0.020145495243424735
+          "records": 12955,
+          "displayed_fraction": 0.8927827093786183,
+          "fallback_fraction": 0.1072172906213817,
+          "review_fraction": 0.13153222693940564,
+          "rmse_displayed": 9.973742242322595,
+          "uncovered_rate_displayed": 0.08006225142659519,
+          "optimistic_gt20_rate_displayed": 0.03752377658654678,
+          "unsafe_per_record": 0.03620223851794674,
+          "unsafe_unflagged_per_record": 0.026167502894635274
         },
         "fault_window": {
-          "records": 283,
-          "displayed_fraction": 0.24028268551236748,
-          "fallback_fraction": 0.7597173144876325,
+          "records": 1822,
+          "displayed_fraction": 0.2398463227222832,
+          "fallback_fraction": 0.7601536772777168,
+          "review_fraction": 0.05982436882546652,
+          "rmse_displayed": 13.315548535980183,
+          "uncovered_rate_displayed": 0.09610983981693363,
+          "optimistic_gt20_rate_displayed": 0.09382151029748284,
+          "unsafe_per_record": 0.022502744237102086,
+          "unsafe_unflagged_per_record": 0.014270032930845226
+        }
+      }
+    },
+    "slow_bias": {
+      "standalone model": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
           "review_fraction": 0.0,
-          "rmse_displayed": 9.131028298044372,
-          "uncovered_rate_displayed": 0.04411764705882353,
-          "optimistic_gt20_rate_displayed": 0.029411764705882353,
-          "unsafe_per_record": 0.014134275618374558
+          "rmse_displayed": 11.896978268371084,
+          "uncovered_rate_displayed": 0.0961790814357391,
+          "optimistic_gt20_rate_displayed": 0.040756464685449634,
+          "unsafe_per_record": 0.042994982632188344,
+          "unsafe_unflagged_per_record": 0.042994982632188344
+        },
+        "fault_window": {
+          "records": 3172,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 17.748660889928182,
+          "uncovered_rate_displayed": 0.17276166456494324,
+          "optimistic_gt20_rate_displayed": 0.08448928121059268,
+          "unsafe_per_record": 0.08511979823455233,
+          "unsafe_unflagged_per_record": 0.08511979823455233
+        }
+      },
+      "+ rule monitor and imputation": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 11.85400870319926,
+          "uncovered_rate_displayed": 0.095021227325357,
+          "optimistic_gt20_rate_displayed": 0.04237746043998456,
+          "unsafe_per_record": 0.04461597838672327,
+          "unsafe_unflagged_per_record": 0.04461597838672327
+        },
+        "fault_window": {
+          "records": 3172,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 17.437897649348372,
+          "uncovered_rate_displayed": 0.16614123581336696,
+          "optimistic_gt20_rate_displayed": 0.08669609079445145,
+          "unsafe_per_record": 0.0873266078184111,
+          "unsafe_unflagged_per_record": 0.0873266078184111
+        }
+      },
+      "+ cross-sensor bias check": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 10.867621913666415,
+          "uncovered_rate_displayed": 0.0879197221150135,
+          "optimistic_gt20_rate_displayed": 0.04253184098803551,
+          "unsafe_per_record": 0.04531069085295253,
+          "unsafe_unflagged_per_record": 0.04531069085295253
+        },
+        "fault_window": {
+          "records": 3172,
+          "displayed_fraction": 1.0,
+          "fallback_fraction": 0.0,
+          "review_fraction": 0.0,
+          "rmse_displayed": 15.33910342590637,
+          "uncovered_rate_displayed": 0.1317780580075662,
+          "optimistic_gt20_rate_displayed": 0.10025220680958385,
+          "unsafe_per_record": 0.1021437578814628,
+          "unsafe_unflagged_per_record": 0.1021437578814628
+        }
+      },
+      "+ safe fallback": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 0.7599382477807797,
+          "fallback_fraction": 0.24006175221922038,
+          "review_fraction": 0.0,
+          "rmse_displayed": 9.057147209306443,
+          "uncovered_rate_displayed": 0.07567293042153378,
+          "optimistic_gt20_rate_displayed": 0.022651091924834943,
+          "unsafe_per_record": 0.019529139328444616,
+          "unsafe_unflagged_per_record": 0.019529139328444616
+        },
+        "fault_window": {
+          "records": 3172,
+          "displayed_fraction": 0.09300126103404792,
+          "fallback_fraction": 0.9069987389659521,
+          "review_fraction": 0.0,
+          "rmse_displayed": 16.842081875080368,
+          "uncovered_rate_displayed": 0.2,
+          "optimistic_gt20_rate_displayed": 0.0576271186440678,
+          "unsafe_per_record": 0.005359394703656999,
+          "unsafe_unflagged_per_record": 0.005359394703656999
+        }
+      },
+      "full system (+ review gate)": {
+        "all": {
+          "records": 12955,
+          "displayed_fraction": 0.7599382477807797,
+          "fallback_fraction": 0.24006175221922038,
+          "review_fraction": 0.11408722500964878,
+          "rmse_displayed": 9.057147209306443,
+          "uncovered_rate_displayed": 0.07567293042153378,
+          "optimistic_gt20_rate_displayed": 0.022651091924834943,
+          "unsafe_per_record": 0.019529139328444616,
+          "unsafe_unflagged_per_record": 0.013585488228483211
+        },
+        "fault_window": {
+          "records": 3172,
+          "displayed_fraction": 0.09300126103404792,
+          "fallback_fraction": 0.9069987389659521,
+          "review_fraction": 0.06683480453972257,
+          "rmse_displayed": 16.842081875080368,
+          "uncovered_rate_displayed": 0.2,
+          "optimistic_gt20_rate_displayed": 0.0576271186440678,
+          "unsafe_per_record": 0.005359394703656999,
+          "unsafe_unflagged_per_record": 0.0
         }
       }
     }
   },
   "definitions": {
     "unsafe_per_record": "displayed RUL is optimistic by >20 cycles OR truth below the lower bound, per record",
+    "unsafe_unflagged_per_record": "the same, and the record was shown as NORMAL (nobody asked to look)",
     "fault_window": "injected episode plus 4 trailing cycles (EWM memory)"
   }
 }
