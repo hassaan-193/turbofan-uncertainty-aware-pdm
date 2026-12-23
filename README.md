@@ -16,7 +16,7 @@ standalone model, a re-implemented published method and non-AI rules.
 | Path | Purpose |
 |---|---|
 | `src/pdm/` | the system: `data`, `features`, `model` (GBR-CQR), `validation` (schema + sensor monitor), `service` (pipeline, gate, fallback), `state` (restart journal), `review`, `rbac`, `auth`, `audit`, `api`, `monitor`, `artifact`; plus `faults` and `baselines` for evaluation |
-| `app/dashboard.py` | operator dashboard: login, engine replay, review queue, monitoring, results |
+| `app/dashboard.py` | operator dashboard: login, fleet overview, engine replay with injected faults, review queue, monitoring and review thresholds, results |
 | `scripts/` | `download_data`, `train`, `run_experiments` (E1-E8), `create_users`, `serve` (API), `ops` (rollback, retention), `make_architecture` |
 | `tests/` | component, integration and system tests |
 | `results/` | JSON/CSV results, figures, `summary.md` (requirement traceability) |

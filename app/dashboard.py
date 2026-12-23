@@ -1,17 +1,18 @@
 """Operator dashboard (Streamlit).  Run:  streamlit run app/dashboard.py
 
-Pages: Engine replay (system vs standalone under injected faults) | Review queue (RBAC) | Monitoring | Evaluation.
+Pages: Fleet overview | Engine analysis | Review queue (RBAC) | Monitoring | Evaluation.
+Layout goes from overview to detail, as asset-health dashboards do. Following the ISA-101 high-performance HMI
+idea, normal states are grey and colour marks only what needs attention, always with an icon and a word.
 Decision support only: the prototype can never authorise engine operation or release.
 """
 from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -25,13 +26,67 @@ from pdm.data import label_test, label_train, load_fd001                        
 from pdm.faults import apply_episodes, critical_scenario, make_episodes         # noqa: E402
 from pdm.features import SENSORS                                                # noqa: E402
 from pdm.monitor import OperationalMonitor                                      # noqa: E402
-from pdm.rbac import AccessDenied                                               # noqa: E402
-from pdm.service import FALLBACK, PdmService, StandaloneModel                   # noqa: E402
+from pdm.rbac import AccessDenied, is_allowed                                   # noqa: E402
+from pdm.service import UNAVAILABLE_TEXT, PdmService, StandaloneModel           # noqa: E402
 
-st.set_page_config(page_title="Turbofan PdM - uncertainty-aware RUL", layout="wide")
+st.set_page_config(page_title="Turbofan Engine Health", page_icon=":material/flight:", layout="wide")
 BUNDLE_PATH = ROOT / "models" / "pdm_bundle.joblib"
 RUNTIME = ROOT / "runtime"
-STATUS_COL = {"NORMAL": "#2f855a", "REVIEW": "#d69e2e", "FALLBACK": "#c53030", "QUARANTINED": "#718096", "DUPLICATE": "#718096"}
+RUL_CAP = 125
+SCENARIOS = {"clean": "Clean", "faults": "Mixed faults", "dropout": "Sensor dropout", "stuck": "Stuck sensors",
+             "bias": "Slow bias", "outage": "Model outage", "records": "Bad records"}
+CRITICAL = {"dropout": ("multi_dropout", 15), "stuck": ("multi_stuck", 15), "bias": ("critical_bias", 30)}
+# gate threshold -> (label, lowest, highest, step); only a safety officer may change one (Part 1: role permissions)
+THRESHOLDS = {"risk_lb": ("Lower bound at or below (cycles)", 0.0, 125.0, 1.0),
+              "width_max": ("Interval wider than (cycles)", 1.0, 125.0, 1.0),
+              "risk_persist": ("Low results in a row", 1, 20, 1)}
+
+# status -> (label, icon, badge colour, chart colour). Grey for normal; colour only when someone should act.
+STATUS = {
+    "NORMAL": ("Normal", ":material/check_circle:", "gray", "#8b9097"),
+    "REVIEW": ("Needs review", ":material/warning:", "yellow", "#fbb315"),
+    "FALLBACK": ("Inspect", ":material/block:", "red", "#dc3c3d"),
+    "QUARANTINED": ("Invalid data", ":material/report:", "orange", "#f18a59"),
+    "DUPLICATE": ("Duplicate", ":material/content_copy:", "gray", "#8b9097"),
+}
+NEXT_STEP = {
+    "NORMAL": "No flag raised. This is not a release to service.",
+    "REVIEW": "A maintenance engineer should review this engine before relying on the estimate.",
+    "FALLBACK": "The estimate is withheld. Inspect the engine and its sensors.",
+    "QUARANTINED": "The record was rejected. Check the data feed.",
+    "DUPLICATE": "This record was already processed.",
+}
+REASONS = {
+    "wide_interval": "The prediction interval is unusually wide",
+    "high_risk_lower_bound": "The lower bound is inside the review threshold",
+    "critical_channel_degraded": "A critical sensor is degraded",
+    "sensor_disagreement": "Sensors disagree with each other",
+    "history_gap": "There is a gap in this engine's history",
+    "degraded_inputs_imputed": "Faulty readings were replaced by estimates",
+    "recovering_after_fault": "Not enough clean readings in a row since a sensor fault",
+    "no_healthy_baseline": "No healthy baseline to compare with",
+    "fault_fraction_exceeded": "Too many sensors are faulty",
+    "timestamps_stale": "Timestamps are not advancing",
+    "model_timeout": "The model did not answer in time",
+    "stale_data": "The last result is too old to be current",
+    "no_data": "No data received",
+    "conflicting_duplicate": "Two different records for the same cycle",
+    "out_of_order": "The record arrived out of order",
+    "unsupported_units": "The record uses units the system does not accept",
+}
+CHANNEL_STATE = {"critical_channel_lost": "has been unusable for several cycles", "critical_channel_stuck": "is stuck",
+                 "critical_channel_biased": "is biased"}
+FAULT_WORDS = {"missing": "Missing", "stuck": "Stuck", "spike": "Spike", "range": "Out of range", "bias": "Biased",
+               "stale": "Stale"}
+FAULT_NOTE = {"missing": "no reading from {}", "stuck": "{} frozen", "spike": "a sudden jump in {}",
+              "range": "an impossible value from {}", "bias": "{} shifted off its true value"}   # what a test injects
+SENSOR_NAMES = {                       # C-MAPSS channel -> (symbol, what it measures)
+    "s2": ("T24", "LPC outlet temperature"), "s3": ("T30", "HPC outlet temperature"),
+    "s4": ("T50", "LPT outlet temperature"), "s7": ("P30", "HPC outlet pressure"), "s8": ("Nf", "Fan speed"),
+    "s9": ("Nc", "Core speed"), "s11": ("Ps30", "HPC outlet static pressure"), "s12": ("phi", "Fuel flow / Ps30"),
+    "s13": ("NRf", "Corrected fan speed"), "s14": ("NRc", "Corrected core speed"), "s15": ("BPR", "Bypass ratio"),
+    "s17": ("htBleed", "Bleed enthalpy"), "s20": ("W31", "HPT coolant bleed"), "s21": ("W32", "LPT coolant bleed"),
+}
 
 
 @st.cache_resource(show_spinner="Loading data and model (first run trains a model, a few minutes)...")
@@ -51,70 +106,79 @@ def rec(r):
             "schema_version": "cmapss-v1", "sensors": {s: (None if pd.isna(r[s]) else float(r[s])) for s in SENSORS}}
 
 
+def join_words(words: list) -> str:
+    return " and ".join([", ".join(words[:-1]), words[-1]]) if len(words) > 1 else words[0]
+
+
+def when(first: int, last: int) -> str:
+    return f"cycle {first}" if first == last else f"cycles {first}-{last}"
+
+
+def describe(episodes, end: int) -> str:
+    """What a fault scenario injected, in words: one clause per kind of fault and time span, up to the last cycle."""
+    spans = {}
+    for e in episodes:
+        spans.setdefault((e.onset, min(e.onset + e.duration - 1, end), e.kind), []).append(e.channel)
+    parts = []
+    for (first, last, kind), channels in sorted(spans.items()):
+        text = ("timestamps that stop advancing" if kind == "stale"
+                else FAULT_NOTE[kind].format(join_words([SENSOR_NAMES[c][0] for c in channels])))
+        parts.append(f"{text} ({when(first, last)})")
+    return "; ".join(parts)
+
+
 @st.cache_data(show_spinner="Replaying engine through the system...")
-def replay(engine_id: int, scenario: str, seed: int):
+def replay(engine_id: int, scenario: str, seed: int, thresholds: tuple):
+    """One engine through the system, cycle by cycle, with the chosen fault injected (and that fault in words)."""
     _, test, b = load()
     g = test[test.engine_id == engine_id].sort_values("cycle").reset_index(drop=True)
     rng = np.random.default_rng(seed)
-    faulty = g
-    if scenario == "single-channel faults":
+    faulty, hit, note = g, set(), ""                            # hit: cycles where something was injected
+    if scenario == "faults":
         eps = make_episodes(g, SENSORS, b.stats, rng, n=3)
-        faulty, _ = apply_episodes(g, eps, b.stats)
-    elif scenario == "critical sensor dropout":
-        faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "multi_dropout", 0.5, 15)
-    elif scenario == "critical channel stuck":
-        faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "multi_stuck", 0.5, 15)
-    elif scenario == "slow bias on a critical sensor":
-        faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "critical_bias", 0.5, 30)
+        faulty, labels = apply_episodes(g, eps, b.stats)
+        hit, note = set(labels.cycle), describe(eps, int(g.cycle.max()))
+    elif scenario in CRITICAL:
+        kind, duration = CRITICAL[scenario]
+        faulty, eps = critical_scenario(g, SENSORS, b.critical, b.stats, rng, kind, 0.5, duration)
+        hit, note = {c for e in eps for c in range(e.onset, e.onset + e.duration)}, describe(eps, int(g.cycle.max()))
+    feed = [(int(r.cycle), rec(r)) for _, r in faulty.iterrows()]   # (cycle slot, the record that arrives in it)
+    mid = len(feed) // 2
+    if scenario == "outage":
+        hit = {c for c, _ in feed[mid:mid + 15]}
+        note = f"the model switched off ({when(min(hit), max(hit))})"
+    elif scenario == "records":
+        wrong, again, late = (feed[mid + i][0] for i in (0, 5, 10))
+        hit = {wrong, again, late}
+        note = f"a record in the wrong units (cycle {wrong}), one sent twice (cycle {again}) and one late (cycle {late})"
+        feed[mid] = (feed[mid][0], {**feed[mid][1], "units": "imperial"})       # wrong units
+        feed[mid + 5] = (feed[mid + 5][0], feed[mid + 4][1])                    # the previous record is sent again
+        feed[mid + 10], feed[mid + 11] = feed[mid + 11], feed[mid + 10]         # one record arrives late
     svc, sa = PdmService(b), StandaloneModel(b)
+    svc.thresholds.update(dict(thresholds))
+    truth = dict(zip(g.cycle, g.rul_cap))
     rows = []
-    for _, r in faulty.iterrows():
-        d = svc.ingest(rec(r))
-        p, lo, hi = sa.ingest(rec(r))
-        rows.append({"cycle": int(r.cycle), "true": float(g.loc[g.cycle == r.cycle, "rul_cap"].iloc[0]), "status": d.status,
-                     "rul": d.rul, "lo": d.lo, "hi": d.hi, "reasons": ", ".join(d.reasons),
-                     "faults": ", ".join(f"{f['channel']}:{f['rule']}" for f in d.faults), "sa_rul": p, "sa_lo": lo, "sa_hi": hi,
-                     "latency_ms": d.latency_ms})
-    return pd.DataFrame(rows)
+    for cycle, record in feed:
+        svc.inject_exception = scenario == "outage" and cycle in hit
+        d = svc.ingest(record)
+        p, lo, hi = sa.ingest(record)
+        if svc.inject_exception:                                # an unavailable model serves nobody
+            p = lo = hi = np.nan
+        rows.append({"cycle": cycle, "true": float(truth[cycle]), "status": d.status, "rul": d.rul, "lo": d.lo, "hi": d.hi,
+                     "reasons": ", ".join(d.reasons), "faults": ", ".join(f"{f['channel']}:{f['rule']}" for f in d.faults),
+                     "severe": ", ".join(f["channel"] for f in d.faults if f["severity"] == "critical"),
+                     "sa_rul": p, "sa_lo": lo, "sa_hi": hi, "latency_ms": d.latency_ms, "injected": cycle in hit,
+                     **record["sensors"]})
+    svc.close()
+    df = pd.DataFrame(rows).sort_values("cycle").reset_index(drop=True)
+    return df.astype({c: float for c in ("rul", "lo", "hi", *SENSORS)}), note
 
 
-def page_replay():
-    _, test, b = load()
-    c1, c2, c3 = st.columns([1, 2, 1])
-    eng = c1.selectbox("Test engine", sorted(int(e) for e in test.engine_id.unique()), index=33)
-    scen = c2.radio("Scenario", ["clean", "single-channel faults", "critical sensor dropout", "critical channel stuck", "slow bias on a critical sensor"], horizontal=True)
-    seed = c3.number_input("Fault seed", 0, 99, 1)
-    df = replay(int(eng), scen, int(seed))
-    cyc = st.slider("Current cycle", int(df.cycle.min()), int(df.cycle.max()), int(df.cycle.max()))
-    cur = df[df.cycle == cyc].iloc[0]
-    col = STATUS_COL[cur.status]
-    st.markdown(f"<div style='padding:10px;border-radius:8px;background:{col}22;border-left:6px solid {col}'>"
-                f"<b>Status: {cur.status}</b> &nbsp; " +
-                (f"RUL <b>{cur.rul:.0f}</b> cycles (90% interval {cur.lo:.0f}-{cur.hi:.0f})" if pd.notna(cur.rul)
-                 else "<b>RUL unavailable - inspection required</b>") +
-                f"<br/>reasons: {cur.reasons or '-'} &nbsp;|&nbsp; sensor flags: {cur.faults or '-'} &nbsp;|&nbsp; "
-                f"model {b.versions['model']} / {b.versions['calibration']} &nbsp;|&nbsp; {cur.latency_ms:.1f} ms</div>", unsafe_allow_html=True)
-    d = df[df.cycle <= cyc]
-    fig, ax = plt.subplots(1, 2, figsize=(12, 3.4), sharey=True)
-    ax[0].fill_between(d.cycle, d.sa_lo, d.sa_hi, color="#dd6b20", alpha=0.18)
-    ax[0].plot(d.cycle, d.sa_rul, color="#dd6b20", label="standalone model (no assurance layer)")
-    ax[0].plot(d.cycle, d.true, "k--", lw=1, label="true RUL (capped)")
-    ax[0].set_title("Standalone GBR-CQR: always shows a number"); ax[0].legend(fontsize=7)
-    ok = d[d.rul.notna()]
-    ax[1].fill_between(ok.cycle, ok.lo, ok.hi, color="#2b6cb0", alpha=0.18)
-    ax[1].plot(d.cycle, d.rul, color="#2b6cb0", label="system RUL")
-    fb = d[d.status == "FALLBACK"]
-    ax[1].scatter(fb.cycle, np.full(len(fb), 2), marker="s", color="#c53030", s=18, label="FALLBACK (RUL suppressed)")
-    rv = d[d.status == "REVIEW"]
-    ax[1].scatter(rv.cycle, np.full(len(rv), 6), marker="^", color="#d69e2e", s=14, label="human review")
-    ax[1].plot(d.cycle, d.true, "k--", lw=1)
-    ax[1].set_title("System: validated, gated, auditable"); ax[1].legend(fontsize=7)
-    for a in ax:
-        a.set_xlabel("cycle"); a.grid(alpha=.25)
-    ax[0].set_ylabel("RUL (cycles)")
-    st.pyplot(fig)
-    with st.expander("Per-cycle decision log"):
-        st.dataframe(d.tail(40)[["cycle", "status", "rul", "lo", "hi", "reasons", "faults", "latency_ms"]], width="stretch")
+def demo_fleet(test) -> list[int]:
+    """Test engines picked with hindsight so that every path is visible: the six that end closest to failure,
+    three healthy ones, and (last) one that loses four sensors half-way through."""
+    final = test.sort_values("cycle").groupby("engine_id")["rul"].last().sort_values()
+    return [int(e) for e in final.index[:6]] + [int(e) for e in final.index[-4:]]
 
 
 @st.cache_resource(show_spinner="Replaying the demonstration fleet (first start only)...")
@@ -123,10 +187,7 @@ def fleet_service():
     _, test, b = load()
     svc = PdmService(b, state_dir=RUNTIME / "dashboard")
     if not svc.last_cycle:
-        # demonstration fleet, picked with hindsight so that every path is visible: the six engines that end
-        # closest to failure, three healthy ones, and one that loses four sensors half-way through
-        final = test.sort_values("cycle").groupby("engine_id")["rul"].last().sort_values()
-        ids = [int(e) for e in final.index[:6]] + [int(e) for e in final.index[-4:]]
+        ids = demo_fleet(test)
         for e in ids:
             g = test[test.engine_id == e].sort_values("cycle").reset_index(drop=True)
             if e == ids[-1]:
@@ -141,56 +202,450 @@ def user_store():
     return UserStore(RUNTIME / "users.json")
 
 
-def require_login():
-    """Stop the page here until someone has logged in. Returns (user name, role)."""
-    if "user" in st.session_state:
-        return st.session_state["user"]
-    users = user_store()
-    if not users.users():
-        st.info("No accounts yet. In a terminal run `python -m scripts.create_users`, then reload."); st.stop()
-    with st.form("login"):
-        name = st.text_input("User name")
-        password = st.text_input("Password", type="password")
-        ok = st.form_submit_button("Log in")
-    if ok:
-        role = users.authenticate(name, password)
-        if role:
-            st.session_state["user"] = (name, role); st.rerun()
-        st.error("Wrong user name or password, or the account is locked.")
-    st.stop()
+# ------------------------------------------------------------------ look ----------------------
+def palette() -> dict:
+    """Chart colours for the theme in use (both are chosen, not an automatic flip)."""
+    if st.context.theme.type == "dark":
+        return {"system": "#338ced", "context": "#7d838b", "ink": "#efefef", "muted": "#9c9c9c"}
+    return {"system": "#257de0", "context": "#8b9097", "ink": "#191919", "muted": "#666666"}
+
+
+def style():
+    """iOS-like surfaces: soft backdrop, translucent cards, a blurred top bar, pill controls, gentle motion.
+
+    light-dark() follows the theme Streamlit has applied, at once, without waiting for a rerun.
+    The backdrop keeps to cool, faint hues so that red and amber still mean "look here".
+    """
+    st.html(f"""<style>
+    .stApp {{ --ease: cubic-bezier(.22, 1, .36, 1);
+        --page: light-dark(#eef1f6, #0b0d11);
+        --glass: light-dark(rgba(255,255,255,.66), rgba(36,40,49,.62));
+        --float: light-dark(rgba(255,255,255,.55), rgba(30,34,42,.55));
+        --edge: light-dark(rgba(255,255,255,.85), rgba(255,255,255,.09));
+        --shine: light-dark(rgba(255,255,255,.95), rgba(255,255,255,.08));
+        --shade: light-dark(rgba(31,50,81,.10), rgba(0,0,0,.34));
+        --pill: light-dark(#ffffff, rgba(255,255,255,.15));
+        --track: light-dark(rgba(120,130,145,.16), rgba(255,255,255,.07));
+        --blue: light-dark(rgba(37,125,224,.22), rgba(51,140,237,.20));
+        --lift: 0 10px 30px var(--shade), inset 0 1px 0 var(--shine);
+        background: radial-gradient(900px 620px at 6% -8%, var(--blue), transparent 62%),
+            radial-gradient(820px 620px at 102% 8%, rgba(132,104,255,.15), transparent 58%),
+            radial-gradient(1000px 700px at 48% 112%, rgba(0,170,190,.12), transparent 62%), var(--page); }}
+    .block-container {{ padding-top: 4.5rem; padding-bottom: 2rem; }}
+
+    /* cards: translucent, one bright edge, soft depth */
+    [class*="st-key-card"], [data-testid="stMetric"], [data-testid="stForm"], [data-testid="stExpander"] details {{
+        background: var(--glass); border: 1px solid var(--edge); border-radius: 22px; box-shadow: var(--lift); }}
+    [data-testid="stForm"][data-testid] {{ border-color: var(--edge); }}
+    [class*="st-key-card"] [data-testid="stForm"] {{ background: transparent; border: 0; box-shadow: none; }}
+    [data-testid="stDataFrame"], [data-testid="stTable"] {{ border-radius: 18px; overflow: hidden; box-shadow: var(--lift); }}
+
+    /* the floating bars are real glass: whatever scrolls under them is blurred */
+    [data-testid="stHeader"], [data-testid="stSidebarContent"] {{
+        background: var(--float); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }}
+    [data-testid="stHeader"] {{ border-bottom: 1px solid var(--edge); }}
+    [data-testid="stTopNav"] {{ justify-content: center; }}
+    [data-testid="stSidebar"] {{ background: transparent; }}
+    [data-testid="stPopoverBody"] {{ border-radius: 20px; }}
+    [data-testid="stTopNavLink"], [data-testid="stSidebarNavLink"] {{ border-radius: 999px;
+        transition: background .35s var(--ease), transform .2s var(--ease); }}
+    [data-testid="stTopNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"][aria-current="page"] {{
+        background: var(--pill); box-shadow: 0 2px 8px var(--shade), inset 0 1px 0 var(--shine); }}
+
+    /* controls: pills that give a little when pressed */
+    [data-testid^="stBaseButton-"], [data-testid="stPopoverButton"] {{
+        transition: transform .25s var(--ease), background .25s var(--ease), box-shadow .25s var(--ease); }}
+    [data-testid^="stBaseButton-"]:active, [data-testid="stPopoverButton"]:active,
+    [data-testid="stTopNavLink"]:active {{ transform: scale(.96); }}
+    [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"] {{
+        box-shadow: 0 8px 20px var(--blue), inset 0 1px 0 rgba(255,255,255,.35); }}
+    [data-testid="stButtonGroup"] [role="radiogroup"] {{ background: var(--track); border-radius: 22px; padding: 4px; gap: 4px; }}
+    [data-testid="stButtonGroup"] [role="radio"] {{ border: 0 !important; border-radius: 999px !important;
+        background: transparent !important; transition: background .35s var(--ease), transform .25s var(--ease); }}
+    [data-testid="stButtonGroup"] [role="radio"][aria-checked="true"] {{ background: var(--pill) !important;
+        box-shadow: 0 3px 10px var(--shade), inset 0 1px 0 var(--shine); }}
+    [data-testid="stButtonGroup"] [role="radio"]:active {{ transform: scale(.96); }}
+
+    /* motion: cards rise in once; reruns dim softly instead of flashing */
+    @keyframes rise {{ from {{ opacity: 0; transform: translateY(14px) scale(.99); }} }}
+    [class*="st-key-card"], [data-testid="stMetric"], [data-testid="stDataFrame"], [data-testid="stTable"] {{
+        animation: rise .55s var(--ease) backwards; }}
+    [data-testid="stElementContainer"]:nth-child(2) [data-testid="stMetric"] {{ animation-delay: .05s; }}
+    [data-testid="stElementContainer"]:nth-child(3) [data-testid="stMetric"] {{ animation-delay: .1s; }}
+    [data-testid="stElementContainer"]:nth-child(4) [data-testid="stMetric"] {{ animation-delay: .15s; }}
+    [data-testid="stMetric"] {{ transition: transform .45s var(--ease), box-shadow .45s var(--ease); }}
+    [data-testid="stMetric"]:hover {{ transform: translateY(-2px); }}
+    [class*="st-key-card"] [data-testid="stMetric"] {{ background: transparent; border: 0; box-shadow: none; padding: 0;
+        animation: none; transform: none; }}
+    [data-testid="stElementContainer"] {{ transition: opacity .35s var(--ease); }}
+    [data-testid="stElementContainer"][data-stale="true"] {{ opacity: .75; }}
+
+    .sensors {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }}
+    .sensor {{ border: 1px solid var(--edge); border-radius: 16px; padding: 10px 12px; background: var(--glass);
+        box-shadow: inset 0 1px 0 var(--shine); transition: transform .45s var(--ease); }}
+    .sensor:hover {{ transform: translateY(-2px); }}
+    .sensor .name, .sensor .state {{ font-size: .78rem; opacity: .72; }}
+    .sensor .value {{ font-size: 1.15rem; font-weight: 600; }}
+    .sensor.bad {{ border-color: {STATUS['FALLBACK'][3]}; box-shadow: inset 4px 0 0 {STATUS['FALLBACK'][3]}; }}
+    .sensor.bad .state {{ opacity: 1; font-weight: 600; }}
+
+    @media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ animation: none !important; transition: none !important; }} }}
+    @media (prefers-reduced-transparency: reduce) {{
+        [data-testid="stHeader"], [data-testid="stSidebarContent"] {{
+            background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; }} }}
+    </style>""")
+
+
+def tint(colour: str) -> str:
+    r, g, b = (int(colour[i:i + 2], 16) for i in (1, 3, 5))
+    return f"background-color: rgba({r}, {g}, {b}, 0.20)"
+
+
+TINTS = {STATUS[s][0]: tint(STATUS[s][3]) for s in ("REVIEW", "FALLBACK", "QUARANTINED")}
+
+
+def tiles(items):
+    """A row of headline numbers that wraps, rather than stacks, on a narrow screen."""
+    with st.container(horizontal=True):
+        for label, value in items:
+            st.metric(label, value, border=True)
+
+
+def sensor_label(channel: str) -> str:
+    return f"{SENSOR_NAMES[channel][0]} ({channel})" if channel in SENSOR_NAMES else channel
+
+
+def explain(reasons) -> list[str]:
+    """Reason codes as sentences a maintenance engineer can read, saying each thing once."""
+    codes = [c for c in reasons if c]
+    named = {c.partition(":")[2] for c in codes if c.startswith(("critical_channel_stuck:", "critical_channel_biased:"))}
+    counted = any(c.startswith("multi_channel_fault:") for c in codes)
+    out = []
+    for code in codes:
+        key, _, arg = code.partition(":")
+        if (key == "critical_channel_lost" and arg in named) or (key == "fault_fraction_exceeded" and counted):
+            continue                                             # another line already says this
+        if key in CHANNEL_STATE:
+            out.append(f"Critical sensor {sensor_label(arg)} {CHANNEL_STATE[key]}")
+        elif key == "multi_channel_fault":
+            out.append(f"{arg} sensors are faulty at once")
+        elif key == "model_error":
+            out.append("The model service is unavailable")
+        else:
+            out.append(REASONS.get(key, code.replace("_", " ")))
+    return out
+
+
+# ------------------------------------------------------------------ fleet overview -------------
+def fleet_state(svc) -> pd.DataFrame:
+    """Latest result per engine, most urgent first. A replay has no wall clock: "now" is the last record."""
+    cases = {c["engine_id"]: c["case_id"] for c in svc.queue.open_cases()}
+    rows = []
+    for eid in sorted(svc.last_cycle):
+        d = svc.current(eid, svc.last_ts[eid])
+        shown = d.rul is not None
+        rows.append({"engine_id": eid, "engine": f"Engine {eid}", "status": d.status, "state": STATUS[d.status][0],
+                     "rul": d.rul, "lo": d.lo if shown else None, "hi": d.hi if shown else None, "cycle": d.cycle,
+                     "why": "; ".join(explain(d.reasons)), "case": cases.get(eid)})
+    df = pd.DataFrame(rows).astype({"rul": float, "lo": float, "hi": float, "case": "Int64"})
+    rank = df.status.map({"FALLBACK": 0, "QUARANTINED": 1, "REVIEW": 2}).fillna(3)
+    return df.assign(rank=rank).sort_values(["rank", "lo", "engine_id"]).drop(columns="rank")
+
+
+def fleet_chart(df: pd.DataFrame, threshold: float):
+    p = palette()
+    kinds = ("FALLBACK", "REVIEW", "NORMAL")
+    colour = alt.Color("state:N", scale=alt.Scale(domain=[STATUS[k][0] for k in kinds], range=[STATUS[k][3] for k in kinds]),
+                       legend=alt.Legend(title=None, orient="top", symbolOpacity=1))
+    y = alt.Y("engine:N", sort=list(df.engine), title=None)
+    tip = [alt.Tooltip("engine:N"), alt.Tooltip("state:N", title="status"), alt.Tooltip("rul:Q", title="RUL", format=".0f"),
+           alt.Tooltip("lo:Q", title="lower bound", format=".0f"), alt.Tooltip("hi:Q", title="upper bound", format=".0f"),
+           alt.Tooltip("why:N", title="why")]
+    base = alt.Chart(df)
+    interval = base.mark_bar(height=8, cornerRadius=4, opacity=0.4).encode(
+        x=alt.X("lo:Q", title="Remaining useful life (cycles)", scale=alt.Scale(domain=[0, RUL_CAP + 2], nice=False),
+                axis=alt.Axis(values=[0, 25, 50, 75, 100, 125])),
+        x2="hi:Q", y=y, color=colour, tooltip=tip)
+    point = base.mark_circle(size=110, opacity=1).encode(x="rul:Q", y=y, color=colour, tooltip=tip)
+    limit = alt.Chart(pd.DataFrame({"x": [threshold]})).mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=p["muted"]).encode(x="x:Q")
+    withheld = base.transform_filter("!isValid(datum.rul)").mark_text(
+        align="left", fontWeight="bold", color=STATUS["FALLBACK"][3]).encode(
+        x=alt.value(6), y=y, text=alt.value("RUL unavailable, inspection required"), tooltip=tip)
+    return alt.layer(interval, point, limit, withheld).properties(height=30 * len(df) + 40, background="transparent")
+
+
+def page_overview():
+    svc = fleet_service()
+    df = fleet_state(svc)
+    threshold = svc.thresholds["risk_lb"]
+    st.subheader("Fleet overview")
+    st.caption(f"Latest result for the {len(df)} engines of the demonstration fleet (test engines chosen with hindsight "
+               f"to show every path), most urgent first. Engine {demo_fleet(load()[1])[-1]} has a sensor dropout added "
+               "on purpose.")
+    tiles([("Engines monitored", len(df))] + [
+        (f"{STATUS[status][1]} {label}", int((df.status == status).sum()))
+        for status, label in (("FALLBACK", "Inspect now"), ("REVIEW", "Needs review"), ("NORMAL", "No flag"))])
+    with st.container(border=True, key="card_fleet"):
+        st.markdown(f"**Remaining useful life by engine**  \nEstimate and 90 % interval. Dashed line: review threshold "
+                    f"for the lower bound ({threshold:.0f} cycles).")
+        st.altair_chart(fleet_chart(df, threshold), width="stretch")
+    table = pd.DataFrame({
+        "Engine": df.engine_id, "Status": df.state, "RUL (cycles)": df.rul,
+        "90 % interval": [f"{lo:.0f} - {hi:.0f}" if pd.notna(lo) else "withheld" for lo, hi in zip(df.lo, df.hi)],
+        "Cycle": df.cycle, "Open case": ["-" if pd.isna(c) else f"#{c}" for c in df.case], "Why": df.why})
+    st.dataframe(table.style.map(lambda v: TINTS.get(v, ""), subset=["Status"]), hide_index=True, width="stretch",
+                 column_config={"RUL (cycles)": st.column_config.ProgressColumn(min_value=0, max_value=RUL_CAP, format="%.0f"),
+                                "Why": st.column_config.TextColumn(width="large")})
+
+
+# ------------------------------------------------------------------ engine analysis ------------
+def status_panel(cur, b):
+    label, icon, colour, _ = STATUS[cur.status]
+    if cur.reasons.startswith("model_"):                 # Part 1: an unavailable model is not the same as bad data
+        label = "Model unavailable"
+    shown = pd.notna(cur.rul)
+    with st.container(border=True, key="card_status"):
+        left, mid, right = st.columns([1.2, 2, 1])
+        with left:
+            st.badge(label, icon=icon, color=colour)
+            st.metric("Remaining useful life", f"{cur.rul:.0f} cycles" if shown else "Unavailable")
+            if shown:
+                st.caption(f"90 % interval {cur.lo:.0f} to {cur.hi:.0f} cycles")
+            elif cur.status == "FALLBACK":
+                st.markdown(f"**{UNAVAILABLE_TEXT}**")
+            else:
+                st.caption("A rejected record gives no estimate.")
+        with mid:
+            why = (["The same record arrived twice; no second alert was raised"] if cur.status == "DUPLICATE"
+                   else explain(cur.reasons.split(", ")))
+            st.markdown("**Why**\n" + "\n".join(f"- {w}" for w in why or ["Nothing flagged"]))
+            st.markdown(f"**Next step:** {NEXT_STEP[cur.status]}")
+        with right:
+            st.caption(f"Cycle {int(cur.cycle)}  \nModel {b.versions['model']}  \nCalibration {b.versions['calibration']}  \n"
+                       f"Answered in {cur.latency_ms:.1f} ms")
+
+
+def trend_chart(d: pd.DataFrame, threshold: float):
+    p = palette()
+    d = d.assign(segment=d.rul.isna().cumsum(),           # a new segment after every gap, so lines do not bridge it
+                 system=[f"{r:.0f} ({lo:.0f} to {hi:.0f})" if pd.notna(r) else "withheld"
+                         for r, lo, hi in zip(d.rul, d.lo, d.hi)],
+                 state=d.status.map(lambda s: STATUS[s][0]))
+    names = ["System", "Model on its own", "True RUL (simulation)"]
+    lines = pd.concat([
+        pd.DataFrame({"cycle": d.cycle, "value": d[column], "series": name, "segment": d.segment if column == "rul" else 0})
+        for name, column in zip(names, ("rul", "sa_rul", "true"))]).dropna(subset=["value"])
+    legend = alt.Legend(title=None, orient="top", symbolType="stroke")
+    colour = alt.Color("series:N", scale=alt.Scale(domain=names, range=[p["system"], p["context"], p["ink"]]), legend=legend)
+    dash = alt.StrokeDash("series:N", scale=alt.Scale(domain=names, range=[[1, 0], [1, 0], [5, 4]]), legend=legend)
+    x = alt.X("cycle:Q", title="Cycle", scale=alt.Scale(domain=[int(d.cycle.min()), int(d.cycle.max()) + 1], nice=False))
+    y_scale = alt.Scale(domain=[0, RUL_CAP + 10])
+    withheld, rejected = (alt.Chart(part.assign(x0=part.cycle - 0.5, x1=part.cycle + 0.5)).mark_rect(
+        opacity=0.2, color=STATUS[status][3]).encode(x="x0:Q", x2="x1:Q")
+        for status, part in ((s, d[d.status == s]) for s in ("FALLBACK", "QUARANTINED")))
+    band = alt.Chart(d.dropna(subset=["lo"])).mark_area(opacity=0.14, color=p["system"]).encode(
+        x=x, y=alt.Y("lo:Q", scale=y_scale, title="Remaining useful life (cycles)"), y2="hi:Q", detail="segment:N")
+    under, top = (alt.Chart(part).mark_line(strokeWidth=2).encode(        # two layers: the system line is drawn last
+        x=x, y=alt.Y("value:Q", scale=y_scale), color=colour, strokeDash=dash, detail="segment:N")
+        for part in (lines[lines.series != "System"], lines[lines.series == "System"]))
+    flags = alt.Chart(d[d.status == "REVIEW"].assign(y=3)).mark_point(
+        shape="triangle-up", filled=True, size=45, opacity=1, color=STATUS["REVIEW"][3]).encode(x=x, y="y:Q")
+    limit = alt.Chart(pd.DataFrame({"y": [threshold]})).mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=p["muted"]).encode(y="y:Q")
+    near = alt.selection_point(nearest=True, on="pointerover", fields=["cycle"], empty=False)
+    hover = alt.Chart(d).mark_rule(color=p["muted"], strokeWidth=1).encode(
+        x=x, opacity=alt.condition(near, alt.value(0.8), alt.value(0)),
+        tooltip=[alt.Tooltip("cycle:Q"), alt.Tooltip("state:N", title="status"), alt.Tooltip("system:N", title="system RUL"),
+                 alt.Tooltip("sa_rul:Q", title="model on its own", format=".0f"),
+                 alt.Tooltip("true:Q", title="true RUL", format=".0f")]).add_params(near)
+    return alt.layer(withheld, rejected, band, limit, under, top, flags, hover).properties(height=340, background="transparent")
+
+
+def sensor_panel(cur, d: pd.DataFrame, b):
+    p = palette()
+    bad = dict(f.split(":", 1) for f in cur.faults.split(", ") if f)
+    severe = set(cur.severe.split(", "))
+    tiles = []
+    for s in SENSORS:
+        symbol, name = SENSOR_NAMES[s]
+        rule = bad.get(s)
+        value = "no value" if pd.isna(cur[s]) else f"{cur[s]:,.2f}"
+        state = f"&#9650; {FAULT_WORDS.get(rule, rule)}{', critical' if s in severe else ''}" if rule else "OK"
+        tiles.append(f"<div class='sensor{' bad' if rule else ''}' title='{name}'><div class='name'>{symbol} &middot; {s}"
+                     f"{' &#9733;' if s in b.critical else ''}</div><div class='value'>{value}</div>"
+                     f"<div class='state'>{state}</div></div>")
+    with st.container(border=True, key="card_sensors"):
+        st.markdown(f"**Sensor health at cycle {int(cur.cycle)}**  \n{sum(s in bad for s in SENSORS)} of {len(SENSORS)} "
+                    "flagged. A star marks a sensor the model depends on most.")
+        st.html(f"<div class='sensors'>{''.join(tiles)}</div>")
+        st.markdown("**Readings of the critical sensors**  \nWhat the system received; red points are flagged readings.")
+        cols = st.columns(3)
+        for i, s in enumerate(b.critical):
+            data = pd.DataFrame({"cycle": d.cycle, "value": d[s], "segment": d[s].isna().cumsum(),
+                                 "flagged": d.faults.str.contains(rf"(?:^|, ){s}:")})
+            line = alt.Chart(data.dropna(subset=["value"])).mark_line(strokeWidth=1.5, color=p["system"]).encode(
+                x=alt.X("cycle:Q", title=None), y=alt.Y("value:Q", title=None, scale=alt.Scale(zero=False)),
+                detail="segment:N", tooltip=["cycle:Q", alt.Tooltip("value:Q", format=".2f")])
+            points = alt.Chart(data[data.flagged].dropna(subset=["value"])).mark_circle(
+                size=28, opacity=1, color=STATUS["FALLBACK"][3]).encode(x="cycle:Q", y="value:Q")
+            chart = alt.layer(line, points).properties(height=130, title=sensor_label(s), background="transparent")
+            cols[i % 3].altair_chart(chart, width="stretch")
+
+
+@st.fragment                                             # a control change redraws this page only, not the whole app
+def page_replay():
+    _, test, b = load()
+    thresholds = fleet_service().thresholds
+    st.subheader("Engine analysis")
+    st.caption("Replay one test engine cycle by cycle and inject a fault to see how the system responds.")
+    with st.container(border=True, key="card_controls"):
+        scen = st.segmented_control("Scenario", list(SCENARIOS), format_func=SCENARIOS.get, default="clean", required=True)
+        c1, c2 = st.columns(2)
+        eng = c1.selectbox("Test engine", sorted(int(e) for e in test.engine_id.unique()), index=33)
+        seed = c2.number_input("Fault seed", 0, 99, 1)
+        df, injected = replay(int(eng), scen, int(seed), tuple(sorted(thresholds.items())))
+        focus = df.cycle[df.injected & df.status.isin(["FALLBACK", "QUARANTINED"])]   # open on the injected fault
+        focus = focus if len(focus) else df.cycle[df.injected]
+        cyc = st.slider("Current cycle", int(df.cycle.min()), int(df.cycle.max()),
+                        int(focus.max() if len(focus) else df.cycle.max()))
+    cur = df[df.cycle == cyc].iloc[0]
+    d = df[df.cycle <= cyc]
+    if scen != "clean":
+        st.info(f"**Test fault, added on purpose:** {injected}. Choose Clean to see the engine without it." if injected
+                else "This engine's history is too short for this test.", icon=":material/science:")
+    status_panel(cur, b)
+    threshold = thresholds["risk_lb"]
+    with st.container(border=True, key="card_trend"):
+        st.markdown(f"**Remaining useful life over time**  \nShaded band: 90 % interval. Red columns: RUL withheld; "
+                    f"orange: record rejected. Amber triangles: sent for review. Dashed line: review threshold "
+                    f"({threshold:.0f} cycles).")
+        st.altair_chart(trend_chart(d, threshold), width="stretch")
+    sensor_panel(cur, d, b)
+    with st.expander("Per-cycle decision log", icon=":material/table:"):
+        log = d.tail(40)
+        st.dataframe(pd.DataFrame({
+            "Cycle": log.cycle, "Status": log.status.map(lambda s: STATUS[s][0]), "RUL": log.rul.round(), "Lower": log.lo.round(),
+            "Upper": log.hi.round(), "Why": [("; ".join(explain(r.split(", ")))) for r in log.reasons],
+            "Sensor flags": log.faults, "ms": log.latency_ms.round(1)}), hide_index=True, width="stretch")
+
+
+# ------------------------------------------------------------------ review queue ---------------
+ACTIONS = (("acknowledge", "Acknowledge", ":material/done:"), ("request_inspection", "Request inspection", ":material/build:"),
+           ("refer_safety", "Refer to safety", ":material/shield:"), ("close_case", "Close case", ":material/archive:"))
 
 
 def page_queue():
     svc = fleet_service()
     name, role = st.session_state["user"]
-    st.caption("Demonstration fleet of 10 test engines (chosen with hindsight to show every path). "
-               "One open case per engine, FALLBACK cases first.")
-    cases = svc.queue.cases()
-    df = pd.DataFrame(cases)
+    st.subheader("Review queue")
+    st.caption("One open case per engine of the demonstration fleet. Cases where the RUL was withheld come first.")
+    df = pd.DataFrame(svc.queue.cases())
     if df.empty:
         st.info("No cases."); return
-    df["reasons"] = df["reasons"].apply(", ".join)
-    st.dataframe(df[["case_id", "engine_id", "kind", "status", "priority", "reasons", "created_cycle", "last_cycle", "actor", "note"]], width="stretch")
-    cid = st.selectbox("Case", [int(c) for c in df.case_id])
-    c1, c2, c3 = st.columns([2, 3, 1])
-    action = c1.selectbox("Action", ["acknowledge", "request_inspection", "refer_safety", "close_case"])
-    note = c2.text_input("Note")
-    if c3.button("Apply"):
-        try:
-            svc.queue.act(int(cid), role, action, actor=name, note=note)
-            st.success("Recorded and written to the audit log."); st.rerun()
-        except AccessDenied as e:
-            st.error(f"Access denied: {e} (logged)")
-    o1, o2, o3 = st.columns([2, 3, 1])
-    decision = o1.selectbox("Override the recommendation with", ["continue monitoring", "inspect now", "replace now"])
-    reason = o2.text_input("Reason (required)")
-    if o3.button("Override"):
-        try:
-            svc.queue.override(int(cid), role, decision, reason, actor=name)
-            st.success("Override recorded with your reason."); st.rerun()
-        except (AccessDenied, ValueError) as e:
-            st.error(str(e))
-    st.write("Last audit entries"); st.json([{k: v for k, v in r.items() if k in ("seq", "event", "role", "action", "case_id")} for r in svc.audit.records[-5:]])
+    waiting = df[df.status == "open"]
+    tiles([("Open cases", len(waiting)),
+           (f"{STATUS['FALLBACK'][1]} Inspect", int((waiting.kind == "fallback").sum())),
+           (f"{STATUS['REVIEW'][1]} Review", int((waiting.kind == "review").sum())),
+           ("Handled", len(df) - len(waiting))])
+    types = df.kind.map({"fallback": STATUS["FALLBACK"][0], "review": STATUS["REVIEW"][0]})
+    table = pd.DataFrame({"Case": df.case_id, "Engine": df.engine_id, "Type": types, "Status": df.status.str.replace("_", " "),
+                          "Why": ["; ".join(explain(r)) for r in df.reasons], "Opened (cycle)": df.created_cycle,
+                          "Last (cycle)": df.last_cycle, "By": df.actor.fillna(""), "Note": df.note.fillna("")})
+    st.dataframe(table.style.map(lambda v: TINTS.get(v, ""), subset=["Type"]), hide_index=True, width="stretch",
+                 column_config={"Why": st.column_config.TextColumn(width="large")})
+
+    with st.container(border=True, key="card_case"):
+        st.markdown("**Act on a case**")
+        if done := st.session_state.pop("done", None):
+            st.success(done)
+        titles = {int(r.case_id): f"Case {r.case_id}: engine {r.engine_id}, {STATUS[r.kind.upper()][0].lower()}"
+                  for r in df.itertuples()}
+        cid = st.selectbox("Case", list(titles), format_func=titles.get)
+        note = st.text_input("Note")
+        for col, (action, label, icon) in zip(st.columns(len(ACTIONS)), ACTIONS):
+            if col.button(label, icon=icon, width="stretch", type="primary" if action == "acknowledge" else "secondary"):
+                try:
+                    svc.queue.act(int(cid), role, action, actor=name, note=note)
+                    st.session_state["done"] = "Recorded and written to the audit log."; st.rerun()
+                except AccessDenied as e:
+                    st.error(f"Access denied: {e} (logged)")
+        with st.expander("Override the system's recommendation", icon=":material/gavel:"):
+            decision = st.selectbox("Override the recommendation with", ["continue monitoring", "inspect now", "replace now"])
+            reason = st.text_input("Reason (required)")
+            if st.button("Override"):
+                try:
+                    svc.queue.override(int(cid), role, decision, reason, actor=name)
+                    st.session_state["done"] = "Override recorded with your reason."; st.rerun()
+                except (AccessDenied, ValueError) as e:
+                    st.error(str(e))
+
+    st.markdown("**Audit trail**  \nLatest entries, newest first.")
+    st.dataframe(pd.DataFrame([{
+        "Time": time.strftime("%d %b %H:%M:%S", time.localtime(r["ts"])), "Event": r["event"].replace("_", " "),
+        "Engine": r.get("engine_id"), "Case": r.get("case_id"), "User": r.get("actor", ""),
+        "Detail": (f"{THRESHOLDS[r['name']][0]}: {r['old']:g} to {r['new']:g}" if r["event"] == "threshold_changed"
+                   else r.get("action") or r.get("decision") or r.get("status") or r.get("name", "")),
+        "Model": r.get("model_version"), "Calibration": r.get("calibration_version")}
+        for r in reversed(svc.audit.records[-8:])]), hide_index=True, width="stretch")
+
+
+# ------------------------------------------------------------------ monitoring -----------------
+SEVERITY = {"incident": ("red", ":material/emergency:"), "alert": ("orange", ":material/warning:"),
+            "warning": ("yellow", ":material/info:")}
+
+
+def measures(m: dict, c, scores: dict) -> pd.DataFrame:
+    """Every monitored measure with its limit, its owner and the response when the limit is passed."""
+    cal, worst = m["calibration_age_days"], max(scores.values(), default=None)
+    live = m["records"] > 0                     # rates count records since the service started: none after a restart
+
+    def now(text, over):
+        return (text, over) if live else ("no new records", None)
+
+    rows = [  # measure, (now, over the limit? None = nothing to judge yet), limit, owner, response
+        ("Fallback rate", now(f"{m['fallback_rate']:.1%}", m["fallback_rate"] > c.fallback_rate_incident),
+         f"above {c.fallback_rate_incident:.0%}", "Data engineer", "Incident: check the data feed and sensors"),
+        ("Model availability", now(f"{m['availability']:.1%}", m["availability"] < c.availability_min),
+         f"below {c.availability_min:.0%}", "ML engineer", "RUL is withheld meanwhile; roll back the model if needed"),
+        ("Latency p95", now(f"{m['latency_p95_ms']:.0f} ms", m["latency_p95_ms"] > c.latency_p95_ms),
+         f"above {c.latency_p95_ms} ms", "ML engineer", "Check the load on the service"),
+        ("Oldest open case", (f"{m['queue_age_cycles']:.0f} cycles", m["queue_age_cycles"] > c.queue_age_cycles),
+         f"above {c.queue_age_cycles} cycles", "Maintenance engineer", "Work through the review queue"),
+        ("Maintenance events queued", (str(m["outbox_backlog"]), m["outbox_backlog"] > 0), "any", "Data engineer",
+         "Kept, and sent again when the interface returns"),
+        ("Calibration age", ("unknown", None) if cal is None else (f"{cal:.0f} d", cal > c.calibration_max_age_days),
+         f"above {c.calibration_max_age_days} d", "ML engineer", "Recalibration review, never automatic"),
+        ("Input drift, worst PSI",
+         (f"{worst:.2f}", worst >= c.psi_warn) if scores else (f"needs {c.drift_min_engines} engines", None),
+         f"warning {c.psi_warn:.2f}, alert {c.psi_alert:.2f}", "ML engineer", "Investigate, then recalibration review"),
+        ("Coverage on delayed labels", ("no labels yet", None), f"outside {c.coverage_low:.0%} to {c.coverage_high:.1%}",
+         "ML engineer", "Recalibration review"),
+        ("Audit chain", ("intact" if m["audit_intact"] else "broken", not m["audit_intact"]), "broken",
+         "Safety officer", "Incident: investigate before trusting the log"),
+    ]
+    return pd.DataFrame([{"State": "No data" if over is None else "Over limit" if over else "OK", "Measure": name,
+                          "Now": value, "Limit": limit, "Owner": owner, "Response": response}
+                         for name, (value, over), limit, owner, response in rows])
+
+
+def threshold_card(svc):
+    name, role = st.session_state["user"]
+    allowed = is_allowed(role, "change_threshold")
+    with st.container(border=True, key="card_thresholds"):
+        st.markdown("**Review thresholds**  \nThey decide when a result goes to a person. A change applies to records "
+                    "received from now on and to new replays, and is written to the audit log.")
+        if done := st.session_state.pop("saved", None):
+            st.success(done)
+        with st.form("thresholds", border=False):
+            values = {key: col.number_input(label, low, high, type(low)(svc.thresholds[key]), step, disabled=not allowed)
+                      for col, (key, (label, low, high, step)) in zip(st.columns(len(THRESHOLDS)), THRESHOLDS.items())}
+            if st.form_submit_button("Save thresholds", disabled=not allowed):
+                changed = [k for k, v in values.items() if abs(v - svc.thresholds[k]) > 0.005]
+                for k in changed:
+                    svc.set_threshold(role, k, values[k], actor=name)
+                st.session_state["saved"] = f"Saved {len(changed)} change(s)." if changed else "Nothing changed."
+                st.rerun()
+        if not allowed:
+            st.caption("Only a safety officer can change these.")
 
 
 def page_monitoring():
@@ -199,39 +654,133 @@ def page_monitoring():
     mon = OperationalMonitor(b.train_ref)
     m, alerts = mon.operations(svc)
     scores, drift_alerts = mon.drift_from_service(svc)
-    c = st.columns(5)
-    c[0].metric("Records", m["records"]); c[1].metric("Fallback rate", f"{m['fallback_rate']:.1%}")
-    c[2].metric("Review rate", f"{m['review_rate']:.1%}"); c[3].metric("Model availability", f"{m['availability']:.1%}")
-    c[4].metric("Audit chain", "intact" if m["audit_intact"] else "BROKEN")
-    age = m["calibration_age_days"]
-    st.write(f"Calibration `{b.versions['calibration']}`, {age:.0f} days old (limit {mon.c.calibration_max_age_days}). "
-             f"Sensor-fault rate {m['sensor_fault_rate']:.1%}." if age is not None else "Calibration date unknown.")
-    st.write("Active alerts:", [a.__dict__ for a in alerts + drift_alerts] or "none")
-    if scores:
-        st.write("Input drift (PSI of cross-sensor residuals):", {k: round(v, 3) for k, v in scores.items()})
-    else:
-        st.write(f"Input drift: no verdict until {mon.c.drift_min_engines} engines have reported.")
-    p = ROOT / "results" / "e7_monitoring.json"
-    if p.exists():
-        e7 = json.loads(p.read_text())
-        st.image(str(ROOT / "results" / "figures" / "f9_monitoring.png"))
-        st.write("Drift, delayed-label coverage and incident scenarios were produced by `scripts/run_experiments.py` (E7).")
+    st.subheader("Monitoring")
+    st.caption("Operational measures of the running service, each with a limit, an owner and a response. "
+               "Rates count the records received since the service started.")
+    tiles([("Records processed", m["records"])] + [
+        (label, f"{m[key]:.1%}" if m["records"] else "none yet")
+        for label, key in (("Review rate", "review_rate"), ("Sensor-fault rate", "sensor_fault_rate"),
+                           ("Rejected records", "quarantine_rate"))])
+
+    with st.container(border=True, key="card_alerts"):
+        st.markdown("**Active alerts**")
+        if not alerts + drift_alerts:
+            st.markdown(":material/check_circle: No active alerts")
+        for a in alerts + drift_alerts:
+            colour, icon = SEVERITY.get(a.severity, SEVERITY["warning"])
+            left, right = st.columns([1, 5], vertical_alignment="center")
+            left.badge(a.severity.title(), icon=icon, color=colour)
+            right.markdown(f"**{a.name.replace('_', ' ').capitalize()}**: {a.detail}. Owner: {a.owner.replace('_', ' ')}.")
+
+    st.markdown("**Monitored measures**")
+    table = measures(m, mon.c, scores)
+    st.dataframe(table.style.map(lambda v: TINTS["Inspect"] if v == "Over limit" else "", subset=["State"]),
+                 hide_index=True, width="stretch", column_config={"Response": st.column_config.TextColumn(width="large")})
+    threshold_card(svc)
+
+    with st.container(border=True, key="card_drift"):
+        st.markdown("**Calibration and input drift**")
+        age = m["calibration_age_days"]
+        st.markdown(f"Calibration `{b.versions['calibration']}`, age {age:.0f} d (limit {mon.c.calibration_max_age_days} d)."
+                    if age is not None else "Calibration date unknown.")
+        if scores:
+            p = palette()
+            data = pd.DataFrame({"sensor": [sensor_label(k) for k in scores], "psi": list(scores.values())})
+            bars = alt.Chart(data).mark_bar(size=12, cornerRadiusEnd=4, color=p["system"]).encode(
+                y=alt.Y("sensor:N", title=None, sort="-x"), x=alt.X("psi:Q", title="PSI of cross-sensor residuals"),
+                tooltip=["sensor:N", alt.Tooltip("psi:Q", format=".3f")])
+            limits = alt.Chart(pd.DataFrame({"x": [mon.c.psi_warn, mon.c.psi_alert]})).mark_rule(
+                strokeDash=[6, 4], color=p["muted"]).encode(x="x:Q")
+            st.caption(f"Dashed lines: warning {mon.c.psi_warn:.2f}, alert {mon.c.psi_alert:.2f}.")
+            st.altair_chart(alt.layer(bars, limits).properties(height=22 * len(data) + 30, background="transparent"),
+                            width="stretch")
+        else:
+            st.markdown(f"Input drift: no verdict until {mon.c.drift_min_engines} engines have reported.")
+
+    if (ROOT / "results" / "e7_monitoring.json").exists():
+        with st.expander("Offline monitoring experiments (E7)", icon=":material/science:"):
+            st.image(str(ROOT / "results" / "figures" / "f9_monitoring.png"))
+            st.caption("Drift, delayed-label coverage and incident scenarios from `scripts/run_experiments.py`.")
+
+
+# ------------------------------------------------------------------ evaluation -----------------
+FIGURES = {"f1_rul_trajectories": "RUL estimates and intervals", "f2_interval_methods": "Interval methods",
+           "f3_accuracy_baselines": "Accuracy against baselines", "f4_coverage_by_stage": "Coverage by stage of life",
+           "f5_sensor_validation": "Sensor fault detection", "f6_system_vs_standalone": "System against model on its own",
+           "f7_maintenance_outcome": "Maintenance outcome", "f8_latency_scalability": "Latency and scalability",
+           "f9_monitoring": "Monitoring experiments"}
 
 
 def page_eval():
     p = ROOT / "results" / "summary.md"
+    st.subheader("Evaluation")
     if not p.exists():
         st.warning("Run `python -m scripts.run_experiments` first."); return
-    st.markdown(p.read_text(encoding="utf-8"))
-    for f in sorted((ROOT / "results" / "figures").glob("f*.png")):
-        st.image(str(f), caption=f.stem)
+    head, *sections = p.read_text(encoding="utf-8").split("\n## ")
+    rows = [[c.strip() for c in line.strip("|").split("|")] for line in head.splitlines() if line.startswith("|")]
+    table = pd.DataFrame(rows[2:], columns=rows[0])
+    st.caption("Offline results against the requirements of the design. Simulated data with injected faults.")
+    tiles([("Requirements", len(table)), ("Passed outright", int((table.Status == "PASS").sum())),
+           ("Passed with a caveat or failed", int((table.Status != "PASS").sum()))])
+    requirements, findings, figures = st.tabs(["Requirements", "Findings and caveats", "Figures"])
+    with requirements:
+        green, amber = tint("#0aac23"), tint(STATUS["REVIEW"][3])
+        st.table(table.set_index("Req").style.map(lambda v: green if v == "PASS" else amber, subset=["Status"]))
+    with findings:
+        for section in sections:
+            st.markdown("#### " + section)
+    with figures:
+        cols = st.columns(2)
+        for i, f in enumerate(sorted((ROOT / "results" / "figures").glob("f*.png"))):
+            with cols[i % 2].container(border=True, key=f"card_{f.stem}"):
+                st.markdown(f"**{FIGURES.get(f.stem, f.stem)}**")
+                st.image(str(f), width="stretch")
 
 
-st.title("Uncertainty-aware turbofan predictive maintenance")
-st.warning("Decision support only. Built on simulated NASA C-MAPSS FD001 data: not evidence of real-fleet performance or aircraft safety.")
+# ------------------------------------------------------------------ frame ----------------------
+def require_login():
+    """Stop the page here until someone has logged in. Returns (user name, role)."""
+    if "user" in st.session_state:
+        return st.session_state["user"]
+    users = user_store()
+    _, middle, _ = st.columns([1, 2, 1])
+    with middle:
+        st.markdown("## :material/flight: Turbofan Engine Health")
+        st.caption("Predictive maintenance decision support. Sign in to continue.")
+        if not users.users():
+            st.info("No accounts yet. In a terminal run `python -m scripts.create_users`, then reload."); st.stop()
+        with st.form("login"):
+            name = st.text_input("User name")
+            password = st.text_input("Password", type="password")
+            ok = st.form_submit_button("Log in", type="primary", width="stretch")
+        if ok:
+            role = users.authenticate(name, password)
+            if role:
+                st.session_state["user"] = (name, role); st.rerun()
+            st.error("Wrong user name or password, or the account is locked.")
+        st.info("Decision support only. Built on simulated NASA C-MAPSS FD001 data: not evidence of real-fleet "
+                "performance or aircraft safety.", icon=":material/info:")
+    st.stop()
+
+
+def header(name: str, role: str):
+    with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
+        st.markdown("### :material/flight: Turbofan Engine Health", width="content")
+        with st.popover(role.replace("_", " ").capitalize(), icon=":material/account_circle:", width="content"):
+            st.markdown(f"Signed in as **{name}**")
+            if st.button("Log out", icon=":material/logout:"):
+                del st.session_state["user"]; st.rerun()
+    st.caption("Decision support only, on simulated NASA C-MAPSS FD001 data. It never authorises engine operation.")
+
+
+style()
 _name, _role = require_login()
-st.sidebar.write(f"Logged in as **{_name}** ({_role})")
-if st.sidebar.button("Log out"):
-    del st.session_state["user"]; st.rerun()
-page = st.sidebar.radio("Page", ["Engine replay", "Review queue", "Monitoring", "Evaluation"])
-{"Engine replay": page_replay, "Review queue": page_queue, "Monitoring": page_monitoring, "Evaluation": page_eval}[page]()
+page = st.navigation([
+    st.Page(page_overview, title="Fleet overview", icon=":material/dashboard:", default=True),
+    st.Page(page_replay, title="Engine analysis", icon=":material/monitoring:", url_path="engine"),
+    st.Page(page_queue, title="Review queue", icon=":material/assignment:", url_path="queue"),
+    st.Page(page_monitoring, title="Monitoring", icon=":material/sensors:", url_path="monitoring"),
+    st.Page(page_eval, title="Evaluation", icon=":material/verified:", url_path="evaluation"),
+], position="top")
+header(_name, _role)
+page.run()
