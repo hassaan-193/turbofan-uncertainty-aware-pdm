@@ -10,7 +10,7 @@ import json
 import threading
 import time
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout, wait
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
@@ -19,7 +19,7 @@ import numpy as np
 from .artifact import Bundle
 from .audit import AuditLog
 from .config import CFG
-from .features import LAG, engineer
+from .features import LAG, engineer, feature_names
 from .rbac import authorize
 from .review import ReviewQueue
 from .state import Journal
@@ -86,6 +86,9 @@ class PdmService:
         self.connector = connector or MaintenanceConnector()
         self.timeout_s = timeout_s if timeout_s is not None else CFG.service.timeout_s
         self.pool = ThreadPoolExecutor(max_workers=1)
+        # the first prediction after a start can be slow: make it now, not on the first record (it would time out)
+        warm_up = np.zeros((1, len(feature_names(self.sensors))))
+        wait([self.pool.submit(bundle.model.predict_all, warm_up, "cqr_asym")], timeout=10)   # a broken model still falls back
         self.lock = threading.RLock()
         self.hist: dict[int, list] = {}
         self.cycles: dict[int, list] = {}
