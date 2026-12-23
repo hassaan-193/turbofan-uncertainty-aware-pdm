@@ -1,6 +1,7 @@
 """Run all experiments:  python -m scripts.run_experiments [e1 e3 e4 e5 e6 e7]  (default: all).
 
-Order of cost: e1 (~4 min, trains 10 models), e3 (~2 min), e4 (~12 min), e5 (~1 min), e6 (~5 min), e7 (~2 min).
+Most of the time goes on training (several model sets) and the record-by-record replays; allow well over
+half an hour on a laptop CPU. Set PDM_BUNDLE_CACHE=<folder> to reuse trained bundles between runs.
 Outputs: results/*.json, results/*.csv, results/figures/*.png, results/summary.md
 """
 from __future__ import annotations

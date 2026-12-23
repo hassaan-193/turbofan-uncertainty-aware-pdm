@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,20 +44,46 @@ def load_json(name: str):
 
 
 def make_record(row, sensors, ts=None):
+    if ts is None:
+        ts = row["ts"] if "ts" in row else row["cycle"] * 3600
     return {"engine_id": int(row["engine_id"]), "cycle": int(row["cycle"]),
-            "timestamp": float(row["cycle"] * 3600 if ts is None else ts), "units": "cmapss_native",
+            "timestamp": float(ts), "units": "cmapss_native",
             "schema_version": "cmapss-v1", "sensors": {s: (None if np.isnan(row[s]) else float(row[s])) for s in sensors}}
 
 
 _BUNDLES: dict = {}
 
 
-def get_bundle(seed: int, train_df, kind: str = "full"):
+def _train(train_df, seed: int, kind: str):
+    """Train one bundle. PDM_BUNDLE_CACHE=<folder> reuses bundles between experiment runs."""
     from pdm.artifact import train_bundle
+    cache = os.environ.get("PDM_BUNDLE_CACHE")
+    path = Path(cache) / f"bundle-{seed}-{kind}.joblib" if cache else None
+    if path and path.exists():
+        from pdm.artifact import freeze_gate
+        from pdm.config import CFG
+        b = joblib.load(path)          # gate thresholds always follow the current config
+        b.width_max, b.risk_lb, b.risk_persist = freeze_gate(b.model), float(CFG.gate.risk_lower_bound), int(CFG.gate.risk_persistence)
+        return b
+    b = train_bundle(train_df, seed=seed, kind=kind, compare=(kind == "full"))
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(b, path, compress=3)
+    return b
+
+
+def get_bundle(seed: int, train_df, kind: str = "full"):
     key = (seed, kind)
     if key not in _BUNDLES:
-        _BUNDLES[key] = train_bundle(train_df, seed=seed, kind=kind)
+        _BUNDLES[key] = _train(train_df, seed, kind)
     return _BUNDLES[key]
+
+
+def prefetch(train_df, seeds, kinds=("full", "raw"), jobs: int = 2):
+    """Train the bundles the experiments share, two at a time (8 GB machine)."""
+    keys = [(s, k) for s in seeds for k in kinds if (s, k) not in _BUNDLES]
+    for key, b in zip(keys, joblib.Parallel(n_jobs=jobs)(joblib.delayed(_train)(train_df, *key) for key in keys)):
+        _BUNDLES[key] = b
 
 
 def load_all():
