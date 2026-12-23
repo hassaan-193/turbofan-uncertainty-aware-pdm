@@ -20,19 +20,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from pdm.artifact import Bundle, train_bundle                                   # noqa: E402
+from pdm.auth import UserStore                                                  # noqa: E402
 from pdm.data import label_test, label_train, load_fd001                        # noqa: E402
 from pdm.faults import apply_episodes, critical_scenario, make_episodes         # noqa: E402
 from pdm.features import SENSORS                                                # noqa: E402
 from pdm.monitor import OperationalMonitor                                      # noqa: E402
-from pdm.rbac import AccessDenied, PERMISSIONS                                  # noqa: E402
-from pdm.service import FALLBACK, NORMAL, REVIEW, PdmService, StandaloneModel   # noqa: E402
+from pdm.rbac import AccessDenied                                               # noqa: E402
+from pdm.service import FALLBACK, PdmService, StandaloneModel                   # noqa: E402
 
 st.set_page_config(page_title="Turbofan PdM - uncertainty-aware RUL", layout="wide")
 BUNDLE_PATH = ROOT / "models" / "pdm_bundle.joblib"
+RUNTIME = ROOT / "runtime"
 STATUS_COL = {"NORMAL": "#2f855a", "REVIEW": "#d69e2e", "FALLBACK": "#c53030", "QUARANTINED": "#718096", "DUPLICATE": "#718096"}
 
 
-@st.cache_resource(show_spinner="Loading data and model (first run trains a model, ~30 s)...")
+@st.cache_resource(show_spinner="Loading data and model (first run trains a model, a few minutes)...")
 def load():
     tr, te, rul = load_fd001()
     trl, tel = label_train(tr), label_test(te, rul)
@@ -45,7 +47,7 @@ def load():
 
 
 def rec(r):
-    return {"engine_id": int(r.engine_id), "cycle": int(r.cycle), "timestamp": float(r.cycle * 3600), "units": "cmapss_native",
+    return {"engine_id": int(r.engine_id), "cycle": int(r.cycle), "timestamp": float(r.get("ts", r.cycle * 3600)), "units": "cmapss_native",
             "schema_version": "cmapss-v1", "sensors": {s: (None if pd.isna(r[s]) else float(r[s])) for s in SENSORS}}
 
 
@@ -62,6 +64,8 @@ def replay(engine_id: int, scenario: str, seed: int):
         faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "multi_dropout", 0.5, 15)
     elif scenario == "critical channel stuck":
         faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "multi_stuck", 0.5, 15)
+    elif scenario == "slow bias on a critical sensor":
+        faulty, _ = critical_scenario(g, SENSORS, b.critical, b.stats, rng, "critical_bias", 0.5, 30)
     svc, sa = PdmService(b), StandaloneModel(b)
     rows = []
     for _, r in faulty.iterrows():
@@ -78,7 +82,7 @@ def page_replay():
     _, test, b = load()
     c1, c2, c3 = st.columns([1, 2, 1])
     eng = c1.selectbox("Test engine", sorted(int(e) for e in test.engine_id.unique()), index=33)
-    scen = c2.radio("Scenario", ["clean", "single-channel faults", "critical sensor dropout", "critical channel stuck"], horizontal=True)
+    scen = c2.radio("Scenario", ["clean", "single-channel faults", "critical sensor dropout", "critical channel stuck", "slow bias on a critical sensor"], horizontal=True)
     seed = c3.number_input("Fault seed", 0, 99, 1)
     df = replay(int(eng), scen, int(seed))
     cyc = st.slider("Current cycle", int(df.cycle.min()), int(df.cycle.max()), int(df.cycle.max()))
@@ -113,50 +117,100 @@ def page_replay():
         st.dataframe(d.tail(40)[["cycle", "status", "rul", "lo", "hi", "reasons", "faults", "latency_ms"]], width="stretch")
 
 
+@st.cache_resource(show_spinner="Replaying the demonstration fleet (first start only)...")
 def fleet_service():
-    if "fleet" not in st.session_state:
-        _, test, b = load()
-        svc = PdmService(b)
-        for e in sorted(test.engine_id.unique())[:10]:
-            g = test[test.engine_id == e].sort_values("cycle")
+    """A persistent service: cases, audit log and engine histories survive restarts (runtime/dashboard)."""
+    _, test, b = load()
+    svc = PdmService(b, state_dir=RUNTIME / "dashboard")
+    if not svc.last_cycle:
+        # demonstration fleet, picked with hindsight so that every path is visible: the six engines that end
+        # closest to failure, three healthy ones, and one that loses four sensors half-way through
+        final = test.sort_values("cycle").groupby("engine_id")["rul"].last().sort_values()
+        ids = [int(e) for e in final.index[:6]] + [int(e) for e in final.index[-4:]]
+        for e in ids:
+            g = test[test.engine_id == e].sort_values("cycle").reset_index(drop=True)
+            if e == ids[-1]:
+                g, _ = critical_scenario(g, SENSORS, b.critical, b.stats, np.random.default_rng(1), "multi_dropout", 0.8, 40)
             for _, r in g.iterrows():
                 svc.ingest(rec(r))
-        st.session_state["fleet"] = svc
-    return st.session_state["fleet"]
+    return svc
+
+
+@st.cache_resource
+def user_store():
+    return UserStore(RUNTIME / "users.json")
+
+
+def require_login():
+    """Stop the page here until someone has logged in. Returns (user name, role)."""
+    if "user" in st.session_state:
+        return st.session_state["user"]
+    users = user_store()
+    if not users.users():
+        st.info("No accounts yet. In a terminal run `python -m scripts.create_users`, then reload."); st.stop()
+    with st.form("login"):
+        name = st.text_input("User name")
+        password = st.text_input("Password", type="password")
+        ok = st.form_submit_button("Log in")
+    if ok:
+        role = users.authenticate(name, password)
+        if role:
+            st.session_state["user"] = (name, role); st.rerun()
+        st.error("Wrong user name or password, or the account is locked.")
+    st.stop()
 
 
 def page_queue():
     svc = fleet_service()
-    st.caption("10 test engines replayed to their final observed cycle. One open case per engine, FALLBACK cases first.")
-    role = st.selectbox("Acting as role", list(PERMISSIONS), index=1)
+    name, role = st.session_state["user"]
+    st.caption("Demonstration fleet of 10 test engines (chosen with hindsight to show every path). "
+               "One open case per engine, FALLBACK cases first.")
     cases = svc.queue.cases()
     df = pd.DataFrame(cases)
     if df.empty:
         st.info("No cases."); return
     df["reasons"] = df["reasons"].apply(", ".join)
     st.dataframe(df[["case_id", "engine_id", "kind", "status", "priority", "reasons", "created_cycle", "last_cycle", "actor", "note"]], width="stretch")
-    c1, c2, c3, c4 = st.columns([1, 2, 2, 1])
-    cid = c1.selectbox("Case", [int(c) for c in df.case_id])
-    action = c2.selectbox("Action", ["acknowledge", "request_inspection", "refer_safety", "close_case"])
-    note = c3.text_input("Note")
-    if c4.button("Apply"):
+    cid = st.selectbox("Case", [int(c) for c in df.case_id])
+    c1, c2, c3 = st.columns([2, 3, 1])
+    action = c1.selectbox("Action", ["acknowledge", "request_inspection", "refer_safety", "close_case"])
+    note = c2.text_input("Note")
+    if c3.button("Apply"):
         try:
-            svc.queue.act(int(cid), role, action, actor=f"{role}@dashboard", note=note)
+            svc.queue.act(int(cid), role, action, actor=name, note=note)
             st.success("Recorded and written to the audit log."); st.rerun()
         except AccessDenied as e:
             st.error(f"Access denied: {e} (logged)")
+    o1, o2, o3 = st.columns([2, 3, 1])
+    decision = o1.selectbox("Override the recommendation with", ["continue monitoring", "inspect now", "replace now"])
+    reason = o2.text_input("Reason (required)")
+    if o3.button("Override"):
+        try:
+            svc.queue.override(int(cid), role, decision, reason, actor=name)
+            st.success("Override recorded with your reason."); st.rerun()
+        except (AccessDenied, ValueError) as e:
+            st.error(str(e))
     st.write("Last audit entries"); st.json([{k: v for k, v in r.items() if k in ("seq", "event", "role", "action", "case_id")} for r in svc.audit.records[-5:]])
 
 
 def page_monitoring():
     svc = fleet_service()
     _, _, b = load()
-    m, alerts = OperationalMonitor(b.train_ref).operations(svc)
+    mon = OperationalMonitor(b.train_ref)
+    m, alerts = mon.operations(svc)
+    scores, drift_alerts = mon.drift_from_service(svc)
     c = st.columns(5)
     c[0].metric("Records", m["records"]); c[1].metric("Fallback rate", f"{m['fallback_rate']:.1%}")
-    c[2].metric("Review rate", f"{m['review_rate']:.1%}"); c[3].metric("p95 latency", f"{m['latency_p95_ms']:.1f} ms")
+    c[2].metric("Review rate", f"{m['review_rate']:.1%}"); c[3].metric("Model availability", f"{m['availability']:.1%}")
     c[4].metric("Audit chain", "intact" if m["audit_intact"] else "BROKEN")
-    st.write("Active alerts:", [a.__dict__ for a in alerts] or "none")
+    age = m["calibration_age_days"]
+    st.write(f"Calibration `{b.versions['calibration']}`, {age:.0f} days old (limit {mon.c.calibration_max_age_days}). "
+             f"Sensor-fault rate {m['sensor_fault_rate']:.1%}." if age is not None else "Calibration date unknown.")
+    st.write("Active alerts:", [a.__dict__ for a in alerts + drift_alerts] or "none")
+    if scores:
+        st.write("Input drift (PSI of cross-sensor residuals):", {k: round(v, 3) for k, v in scores.items()})
+    else:
+        st.write(f"Input drift: no verdict until {mon.c.drift_min_engines} engines have reported.")
     p = ROOT / "results" / "e7_monitoring.json"
     if p.exists():
         e7 = json.loads(p.read_text())
@@ -168,12 +222,16 @@ def page_eval():
     p = ROOT / "results" / "summary.md"
     if not p.exists():
         st.warning("Run `python -m scripts.run_experiments` first."); return
-    st.markdown(p.read_text())
+    st.markdown(p.read_text(encoding="utf-8"))
     for f in sorted((ROOT / "results" / "figures").glob("f*.png")):
         st.image(str(f), caption=f.stem)
 
 
 st.title("Uncertainty-aware turbofan predictive maintenance")
 st.warning("Decision support only. Built on simulated NASA C-MAPSS FD001 data: not evidence of real-fleet performance or aircraft safety.")
+_name, _role = require_login()
+st.sidebar.write(f"Logged in as **{_name}** ({_role})")
+if st.sidebar.button("Log out"):
+    del st.session_state["user"]; st.rerun()
 page = st.sidebar.radio("Page", ["Engine replay", "Review queue", "Monitoring", "Evaluation"])
 {"Engine replay": page_replay, "Review queue": page_queue, "Monitoring": page_monitoring, "Evaluation": page_eval}[page]()
