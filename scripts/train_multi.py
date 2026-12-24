@@ -34,10 +34,13 @@ def bundle_path(models: Path, name: str, seed: int) -> Path:
 
 
 def git_commit() -> str:
-    """The commit a run was made from, marked -dirty when tracked files were modified."""
+    """The commit a run was made from, marked -dirty when the code or settings differ from it (untracked files too)."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.strip()
+
     try:
-        return subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"], capture_output=True,
-                              text=True, check=True).stdout.strip()
+        dirty = git("status", "--porcelain", "--", "src", "scripts", "config.yaml")
+        return git("rev-parse", "--short", "HEAD") + ("-dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 

@@ -1,6 +1,7 @@
 """Training bundle: fitted model + monitor statistics + gate thresholds (one versioned file)."""
 from __future__ import annotations
 
+import os
 import shutil
 import time
 from dataclasses import dataclass, field
@@ -42,7 +43,9 @@ class Bundle:
             keep = path.parent / "archive" / f"{path.stem}-{time.strftime('%Y%m%d-%H%M%S', time.localtime(path.stat().st_mtime))}{path.suffix}"
             keep.parent.mkdir(exist_ok=True)
             shutil.copy2(path, keep)
-        joblib.dump(self, path, compress=3)
+        part = path.with_name(path.name + ".part")     # a stop mid-write must not leave half a bundle
+        joblib.dump(self, part, compress=3)
+        os.replace(part, path)
 
     @staticmethod
     def load(path) -> "Bundle":

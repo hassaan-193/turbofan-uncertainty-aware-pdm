@@ -24,6 +24,7 @@ Per set and per seed 0-4, by engine: 60 % fit, 20 % calibration, 20 % hold-out (
 - A record farther than 0.5 (setting 1), 0.02 (setting 2) or 1 (setting 3) from every known condition is answered with FALLBACK `unseen_operating_condition`; the sensor rules are not applied to it.
 - The stuck rule works on raw readings. Range, spike, bias, cross-sensor and last-good replacement work on converted values.
 - Thresholds are chosen per model by the existing rule (smallest value on the same grid that flags at most 0.5 % of clean calibration records, seed 0).
+- The drift reference is the cross-sensor residual on calibration engines, as in the committed FD001 model (out of sample; it affects monitoring only).
 - Faults are injected in raw units, sized in per-condition standard deviations, with late-life onsets on hold-out engines.
 
 ## Metrics

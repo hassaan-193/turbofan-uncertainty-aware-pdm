@@ -10,7 +10,9 @@ use, each cut part-way through its life.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import sys
 import tempfile
 import time
@@ -138,8 +140,24 @@ def score(name: str, seed: int, b: Bundle, fd001: Bundle | None, train, test, tr
             "models": {k: models[k] for k in LABELS if k in models}, "seconds": seconds}
 
 
+def score_key(*bundles: Path) -> str:
+    """Changes with the bundles or the scoring code, so that a saved score is never stale."""
+    h = hashlib.sha256(repr([p.stat().st_mtime_ns for p in bundles]).encode())
+    modules = ("artifact", "baselines", "data", "features", "metrics", "model", "regimes")
+    for f in (Path(__file__), ROOT / "config.yaml", *(ROOT / "src" / "pdm" / f"{m}.py" for m in modules)):
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
 def evaluate_one(name: str, seed: int, models_dir: Path, smoke: bool) -> dict:
     path = bundle_path(models_dir, name, seed)
+    done = path.with_name(f"score_{name.lower()}_seed{seed}.joblib")       # a run that stopped resumes from these
+    key = score_key(path, bundle_path(models_dir, "FD001", seed))
+    if done.exists():
+        saved = joblib.load(done)
+        if saved["key"] == key:
+            print(f"{name} seed {seed}: already scored", flush=True)
+            return saved["out"]
     b = Bundle.load(path)
     fd001 = None if name == "FD001" else Bundle.load(bundle_path(models_dir, "FD001", seed))
     if smoke:
@@ -160,6 +178,9 @@ def evaluate_one(name: str, seed: int, models_dir: Path, smoke: bool) -> dict:
         X, y, meta = build_matrix(old.convert(test), old.sensors)
         end = (meta.groupby("engine_id")["cycle"].transform("max") == meta["cycle"]).to_numpy()
         out["committed_fd001_rmse"] = rmse(y[end], old.model.predict(X[end]))
+    part = done.with_suffix(".part")
+    joblib.dump({"key": key, "out": out}, part)
+    os.replace(part, done)
     print(f"{name} seed {seed}: scored", flush=True)
     return out
 
