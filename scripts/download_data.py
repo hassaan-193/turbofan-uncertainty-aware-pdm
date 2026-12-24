@@ -1,7 +1,7 @@
 """Download NASA C-MAPSS and extract FD001 into data/raw.
 
 Source: NASA Prognostics Center of Excellence data repository (legacy open-data mirror).
-The data is NOT redistributed in this repository (no explicit open licence); run this script instead.
+The three FD001 files are committed in data/raw; this script fetches them again if they are missing.
 """
 from __future__ import annotations
 

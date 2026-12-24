@@ -27,15 +27,16 @@ standalone model, a re-implemented published method and non-AI rules.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m scripts.download_data
 ```
 
 Linux/macOS: replace `.venv\Scripts\python` with `.venv/bin/python`.
 
-**Data licence note.** NASA's portal gives no explicit open licence for C-MAPSS, so the data is *not* redistributed
-in this repository; `download_data` fetches it (12.4 MB) from `https://data.nasa.gov/docs/legacy/CMAPSSData.zip`
-(sha256 `74bef434a34db25c7bf72e668ea4cd52afe5f2cf8e44367c55a82bfd91a5a34f`). If the URL is unavailable, place
-`train_FD001.txt`, `test_FD001.txt`, `RUL_FD001.txt` in `data/raw/`.
+**Data note.** The three FD001 files are included in `data/raw/`, so nothing needs downloading. They are NASA's
+C-MAPSS simulated turbofan data (Saxena, Goebel, Simon and Eklund, PHM 2008, <https://doi.org/10.1109/PHM.2008.4711414>).
+NASA's portal gives no explicit open licence for them, so credit that source and check the terms before reusing them.
+If the files are missing, `download_data` fetches them again (12.4 MB) from
+`https://data.nasa.gov/docs/legacy/CMAPSSData.zip`
+(sha256 `74bef434a34db25c7bf72e668ea4cd52afe5f2cf8e44367c55a82bfd91a5a34f`).
 
 ## Run
 
