@@ -1,5 +1,5 @@
-"""Integrated streaming service: ingestion -> schema check -> sensor health -> GBR-CQR -> decision gate
--> (normal | human review | safe fallback | quarantine) -> audit + review queue + maintenance outbox.
+"""Integrated streaming service: ingestion -> schema check -> operating condition -> sensor health -> GBR-CQR
+-> decision gate -> (normal | human review | safe fallback | quarantine) -> audit + review queue + maintenance outbox.
 
 `PdmService` is the system under test; `StandaloneModel` is the comparator without any assurance layer.
 """
@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import threading
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout, wait
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -21,6 +23,7 @@ from .audit import AuditLog
 from .config import CFG
 from .features import BASE_N, LAG, engineer, feature_names
 from .rbac import AccessDenied, authorize
+from .regimes import SETTINGS
 from .review import ReviewQueue
 from .state import Journal
 from .validation import SensorMonitor, validate_record
@@ -49,6 +52,23 @@ def _threshold(name: str, value):
 def _replaced(faults) -> bool:
     """True when a sensor value was held or estimated (a repeated timestamp changes no value)."""
     return any(f.channel != "__timestamp__" for f in faults)
+
+
+def _settings(rec: dict) -> list | None:
+    """The record's operating settings (op1, op2, op3), or None when one is missing or not a finite number."""
+    values = [rec.get(k) for k in SETTINGS]
+    return values if all(v is not None and math.isfinite(v) for v in values) else None
+
+
+def _model_scale(b: Bundle, sensors: dict, settings: list | None) -> dict:
+    """The readings as the sensor rules and the model take them: as received with one operating condition, z-scores
+    within the record's condition with several (NaN = no reading)."""
+    if not b.regimes.multi:
+        return sensors
+    if settings is None:                                # without its condition a reading cannot be placed
+        return dict.fromkeys(b.sensors, math.nan)
+    row = np.array([np.nan if sensors.get(c) is None else sensors[c] for c in b.sensors], dtype=float)
+    return dict(zip(b.sensors, b.regimes.transform(row[None, :], settings)[0].tolist()))
 
 
 @dataclass
@@ -105,7 +125,9 @@ class PdmService:
         self.audit.versions = bundle.versions
         self.queue = queue or ReviewQueue(audit=self.audit)
         self.queue.audit = self.audit
-        self.monitor = SensorMonitor(bundle.stats, bundle.critical, consistency=bundle.consistency)
+        # the sensor thresholds chosen for this model, where the bundle has them, in place of the configured ones
+        rules = SimpleNamespace(**{**vars(CFG.sensor_monitor), **(bundle.meta.get("sensor_monitor") or {})})
+        self.monitor = SensorMonitor(bundle.stats, bundle.critical, rules, bundle.consistency)
         self.connector = connector or MaintenanceConnector()
         self.timeout_s = timeout_s if timeout_s is not None else CFG.service.timeout_s
         self.pool = ThreadPoolExecutor(max_workers=1)
@@ -286,17 +308,33 @@ class PdmService:
                     self.journal.set_alerts(active)
 
     # ------------------------------------------------------------------ state ------------------
+    def _condition_problem(self, settings: list | None) -> str | None:
+        """Why the record's operating condition rules out an estimate, or None. A model of one condition also takes
+        records without settings (older clients send none)."""
+        if settings is None:
+            return "missing_operating_settings" if self.b.regimes.multi else None
+        return None if self.b.regimes.assign(settings)[1][0] else "unseen_operating_condition"
+
     def _update_state(self, rec: dict):
-        """Sensor checks, history and fallback hysteresis. Shared by live ingestion and restart replay."""
+        """Condition check, sensor checks, history and fallback hysteresis. Shared by live ingestion and restart
+        replay. Returns (faults, critical reasons, condition problem or None)."""
         eid, cyc, ts = int(rec["engine_id"]), int(rec["cycle"]), float(rec["timestamp"])
+        self.last_cycle[eid] = cyc
+        self.last_ts[eid] = max(ts, self.last_ts.get(eid, ts))
+        settings = _settings(rec)
+        problem = self._condition_problem(settings)
+        if problem:                 # no sensor rules, nothing for the history or baseline, and not a clean cycle
+            self.clean_streak[eid] = 0
+            return [], [], problem
+        values = _model_scale(self.b, rec["sensors"], settings)     # the history holds this scale only
         if self.use_monitor:
-            faults, cleaned, crit = self.monitor.check(eid, rec["sensors"], ts, bias=self.use_bias)
+            faults, cleaned, crit = self.monitor.check(eid, values, ts, bias=self.use_bias, raw=rec["sensors"])
             st = self.monitor.states[eid]
             if st.residual is not None:
                 self.residuals.append((eid, st.residual))
-        else:                                                       # ablation: raw values straight to the model
+        else:                                                       # ablation: unchecked values straight to the model
             faults, crit = [], []
-            cleaned = {c: (np.nan if rec["sensors"].get(c) is None else rec["sensors"][c]) for c in self.sensors}
+            cleaned = {c: (np.nan if values.get(c) is None else values[c]) for c in self.sensors}
         cycs = self.cycles.setdefault(eid, [])
         if cycs and cyc - cycs[-1] > CFG.service.max_cycle_gap:
             self.gap_left[eid] = LAG
@@ -307,17 +345,15 @@ class PdmService:
         if (len(base) < BASE_N and cyc <= CFG.service.baseline_max_first_cycle + CFG.service.max_cycle_gap
                 and not _replaced(faults) and np.isfinite(row).all()):
             base.append(row)
-        self.last_cycle[eid] = cyc
-        self.last_ts[eid] = max(ts, self.last_ts.get(eid, ts))
         # hysteresis: after a critical episode, wait for `recovery_cycles` CONSECUTIVE clean cycles
         if crit:
             self.clean_streak[eid] = 0
             self.in_fallback[eid] = True
         else:
             self.clean_streak[eid] = 0 if faults else self.clean_streak.get(eid, 0) + 1
-            if self.in_fallback.get(eid) and self.clean_streak[eid] >= CFG.sensor_monitor.recovery_cycles:
+            if self.in_fallback.get(eid) and self.clean_streak[eid] >= self.monitor.c.recovery_cycles:
                 self.in_fallback[eid] = False
-        return faults, crit
+        return faults, crit, None
 
     def _forget(self, eid: int):
         for held in (self.hist, self.cycles, self.base_rows, self.last_cycle, self.last_ts, self.low_streak,
@@ -375,6 +411,7 @@ class PdmService:
                        hi=d.hi, reasons=d.reasons, n_faults=len(d.faults),
                        faults=[f"{f['channel']}:{f['rule']}:{f['severity']}" for f in d.faults],
                        inputs=rec["sensors"], input_timestamp=rec["timestamp"], units=rec["units"],
+                       operating_settings=[rec.get(k) for k in SETTINGS],
                        input_hash=self._hash(rec), latency_ms=round(d.latency_ms, 3), case_id=d.case_id)
 
     def _quarantine(self, rec, d: Decision):
@@ -419,19 +456,22 @@ class PdmService:
                 self._quarantine(rec, d)
                 return d
 
-        faults, crit = self._update_state(rec)
+        faults, crit, condition = self._update_state(rec)
         fd = [{"channel": f.channel, "rule": f.rule, "severity": f.severity} for f in faults]
         if faults:
             self.counters["faulty_records"] += 1
-        reasons: list[str] = list(crit)
-        if self.in_fallback.get(eid) and not crit:
-            reasons.append("recovering_after_fault")
-        if not self.has_baseline(eid):
-            reasons.append("no_healthy_baseline")
+        if condition:
+            reasons: list[str] = [condition]
+        else:
+            reasons = list(crit)
+            if self.in_fallback.get(eid) and not crit:
+                reasons.append("recovering_after_fault")
+            if not self.has_baseline(eid):
+                reasons.append("no_healthy_baseline")
 
         d = Decision(eid, cyc, NORMAL, faults=fd, imputed=_replaced(faults),
                      model_version=self.b.versions["model"], calibration_version=self.b.versions["calibration"])
-        if reasons and self.use_fallback:
+        if condition or (reasons and self.use_fallback):     # no switch makes the model fit an unknown condition
             d.status, d.reasons, d.message = FALLBACK, reasons, UNAVAILABLE_TEXT
         else:
             try:
@@ -500,7 +540,8 @@ class StandaloneModel:
 
     def ingest(self, rec: dict):
         eid = int(rec["engine_id"])
-        row = np.array([np.nan if rec["sensors"].get(c) is None else rec["sensors"][c] for c in self.b.sensors], float)
+        values = _model_scale(self.b, rec["sensors"], _settings(rec))     # the model's own input scaling, no check
+        row = np.array([np.nan if values.get(c) is None else values[c] for c in self.b.sensors], float)
         last = self.hist.get(eid)
         if last:
             row = np.where(np.isnan(row), last[-1], row)     # the usual forward fill; the regressor rejects NaN
