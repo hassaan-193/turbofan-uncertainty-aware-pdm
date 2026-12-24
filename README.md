@@ -176,7 +176,7 @@ measured value, status and the caveats; the figures are in `results/figures/`.
 | latency p95, in the service / over HTTP | 19 ms / 38 ms |
 
 Unsafe outputs (RUL optimistic by more than 20 cycles, or truth below the lower bound) inside injected fault windows,
-100 hold-out engines:
+96 of the 100 official test engines (the other four are too short for a fault):
 
 | Scenario | standalone model | system, all records | system, only records that show a RUL | records that show a RUL |
 |---|---|---|---|---|
