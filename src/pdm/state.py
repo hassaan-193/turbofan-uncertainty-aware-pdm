@@ -26,6 +26,7 @@ class Journal:
             CREATE TABLE IF NOT EXISTS counters(name TEXT PRIMARY KEY, value INTEGER);
             CREATE TABLE IF NOT EXISTS latencies(seq INTEGER PRIMARY KEY AUTOINCREMENT, ms REAL);
             CREATE TABLE IF NOT EXISTS labels(seq INTEGER PRIMARY KEY AUTOINCREMENT, y REAL, lo REAL, hi REAL, p REAL);
+            CREATE TABLE IF NOT EXISTS labelled(engine_id INTEGER, cycle INTEGER, PRIMARY KEY(engine_id, cycle));
             CREATE TABLE IF NOT EXISTS alerts(name TEXT, severity TEXT, PRIMARY KEY(name, severity));""")
         self.db.commit()
 
@@ -35,10 +36,12 @@ class Journal:
         self.db.commit()
 
     def add_reset(self, engine_id: int):
-        """Marks where an engine's history starts again: a replay forgets the engine here."""
-        self.db.execute("INSERT INTO records(record) VALUES (?)",
-                        (json.dumps({"reset_engine": engine_id}, default=_plain),))
-        self.db.commit()
+        """Marks where an engine's history starts again: a replay forgets the engine here. Its cycles may then be
+        labelled again; the labels already counted stay."""
+        with self.db:                                   # one commit for both
+            self.db.execute("INSERT INTO records(record) VALUES (?)",
+                            (json.dumps({"reset_engine": engine_id}, default=_plain),))
+            self.db.execute("DELETE FROM labelled WHERE engine_id=?", (int(engine_id),))
 
     def rows(self):
         """(record, decision) in the order accepted; a reset marker has no decision."""
@@ -77,9 +80,14 @@ class Journal:
         rows = self.db.execute("SELECT ms FROM latencies ORDER BY seq DESC LIMIT ?", (n,)).fetchall()
         return [ms for (ms,) in reversed(rows)]
 
-    def add_label(self, y: float, lo: float, hi: float, p: float):
-        self.db.execute("INSERT INTO labels(y, lo, hi, p) VALUES (?,?,?,?)", (y, lo, hi, p))
-        self.db.commit()
+    def add_label(self, y: float, lo: float, hi: float, p: float, key: tuple | None = None):
+        with self.db:                                   # one commit: never a label without its (engine_id, cycle)
+            self.db.execute("INSERT INTO labels(y, lo, hi, p) VALUES (?,?,?,?)", (y, lo, hi, p))
+            if key:
+                self.db.execute("INSERT OR REPLACE INTO labelled VALUES (?,?)", key)
+
+    def labelled(self) -> set[tuple]:
+        return set(self.db.execute("SELECT engine_id, cycle FROM labelled"))
 
     def labels(self) -> list[tuple]:
         # SQLite stores a missing point estimate (nan) as NULL

@@ -23,7 +23,11 @@ def main(port: int = 8765):
         sys.exit(f"Another process is already using {state}. Stop it first, then start the API again.")
     svc = PdmService(Bundle.load(ROOT / "models" / "pdm_bundle.joblib"), state_dir=state)
     users.audit = svc.audit
-    server = make_server(svc, users, port=int(port))
+    try:
+        server = make_server(svc, users, port=int(port))
+    except OSError:
+        sys.exit(f"Port {port} is already in use: the dashboard serves the API itself while it runs. "
+                 f"Close it, or choose another port, e.g. python -m scripts.serve {int(port) + 1}")
     print(f"listening on http://127.0.0.1:{int(port)}  (Ctrl+C to stop)")
     try:
         server.serve_forever()

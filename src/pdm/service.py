@@ -139,11 +139,13 @@ class PdmService:
         self.cycles: dict[int, list] = {}
         self.base_rows: dict[int, list] = {}  # the first early rows with no value replaced: the healthy baseline
         self.last_cycle: dict[int, int] = {}
-        self.last_ts: dict[int, float] = {}
+        self.last_ts: dict[int, float] = {}   # time stamp of the last accepted record: how old the shown result is
+        self.max_ts: dict[int, float] = {}    # the highest time stamp accepted: what a time jump is measured from
         self.decisions: dict[tuple, Decision] = {}
         self.hashes: dict[tuple, str] = {}
         self.outbox: list[dict] = []
         self.labels: list[tuple] = []        # delayed ground truth (true, lower, upper, point) for monitoring
+        self.labelled: set[tuple] = set()    # (engine_id, cycle) whose outcome is recorded
         self.alerts: set[tuple] = set()      # monitoring alerts now active, as (name, severity)
         self.low_streak: dict[int, int] = {}
         self.clean_streak: dict[int, int] = {}
@@ -249,22 +251,30 @@ class PdmService:
                 and bool(self.base_rows.get(engine_id)))
 
     def current(self, engine_id: int, now_ts: float) -> Decision:
-        """What may be shown as current for an engine. A result older than stale_after_s is withheld."""
+        """What may be shown as current for an engine. A result older than stale_after_s is withheld, and so is an
+        estimate that another model or calibration made."""
         with self.lock:                                      # not while a record is half way through
             cyc = self.last_cycle.get(engine_id)
             if cyc is None:
                 return Decision(engine_id, None, FALLBACK, reasons=["no_data"], message=UNAVAILABLE_TEXT)
-            if now_ts - self.last_ts[engine_id] > CFG.service.stale_after_s:
+            # a record stamped well after "now" cannot be dated either, so its result is not current
+            if abs(now_ts - self.last_ts[engine_id]) > CFG.service.stale_after_s:
                 return Decision(engine_id, cyc, FALLBACK, reasons=["stale_data"], stale=True,
                                 message="last result is stale - RUL not current")
-            return self.decisions[(engine_id, cyc)]
+            d = self.decisions[(engine_id, cyc)]
+            if d.rul is not None and self._from_other(d):
+                return Decision(engine_id, cyc, FALLBACK, reasons=["model_changed"],
+                                message="last result is from another model or calibration - RUL not current")
+            return d
+
+    def _from_other(self, d: Decision) -> bool:
+        return (d.model_version, d.calibration_version) != (self.b.versions["model"], self.b.versions["calibration"])
 
     def from_other_model(self) -> bool:
         """True when a decision held here was made by another model or calibration than the loaded one (one read back
         from the journal). A journal that did not record the versions counts as another model."""
-        now = (self.b.versions["model"], self.b.versions["calibration"])
         with self.lock:
-            return any((d.model_version, d.calibration_version) != now for d in self.decisions.values())
+            return any(self._from_other(d) for d in self.decisions.values())
 
     def reset_engine(self, role: str, engine_id: int, reason: str, actor: str = "user"):
         """Forget one engine's history and sensor state, so that it is fed again from its first cycle: after a wrong
@@ -286,13 +296,32 @@ class PdmService:
             self._forget(engine_id)
 
     # ------------------------------------------------------------------ monitoring -------------
-    def register_label(self, y: float, lo: float, hi: float, p: float | None = None):
-        """Ground truth that arrived after a prediction: kept for calibration monitoring, also over a restart."""
+    def register_label(self, y: float, lo: float, hi: float, p: float | None = None, key: tuple | None = None):
+        """Ground truth that arrived after a prediction: kept for calibration monitoring, also over a restart.
+        key: the (engine_id, cycle) it belongs to, so that record_outcome does not count it twice."""
         row = (float(y), float(lo), float(hi), np.nan if p is None else float(p))
         with self.lock:
-            self.labels.append(row)
             if self.journal:
-                self.journal.add_label(*row)
+                self.journal.add_label(*row, key=key)
+            self.labels.append(row)
+            if key:
+                self.labelled.add(key)
+
+    def record_outcome(self, engine_id: int, cycle: int, true_rul: float) -> str:
+        """The true remaining life at a cycle that has an estimate, once known. Returns "ok", "duplicate" (already
+        recorded, also before a restart) or "no_estimate". The caller checks the role and writes the audit log."""
+        if not true_rul >= 0:                                       # also false for nan
+            raise ValueError(f"true_rul must be 0 or more, not {true_rul!r}")
+        key = (int(engine_id), int(cycle))
+        with self.lock:
+            d = self.decisions.get(key)
+            if d is None or d.lo is None:
+                return "no_estimate"
+            if key in self.labelled:
+                return "duplicate"
+            # estimates stop at the cap, so a longer true life is compared as the cap
+            self.register_label(min(true_rul, CFG.data.rul_cap), d.lo, d.hi, d.rul, key)
+            return "ok"
 
     def record_alerts(self, alerts: list, checked) -> None:
         """Write monitoring alerts to the audit log, each once while it lasts. `checked` names what this check looked
@@ -308,11 +337,12 @@ class PdmService:
                     self.journal.set_alerts(active)
 
     # ------------------------------------------------------------------ state ------------------
-    def _condition_problem(self, settings: list | None) -> str | None:
+    def _condition_problem(self, rec: dict, settings: list | None) -> str | None:
         """Why the record's operating condition rules out an estimate, or None. A model of one condition also takes
-        records without settings (older clients send none)."""
+        records with none of the three settings (older clients send none)."""
         if settings is None:
-            return "missing_operating_settings" if self.b.regimes.multi else None
+            older_client = not self.b.regimes.multi and all(rec.get(k) is None for k in SETTINGS)
+            return None if older_client else "missing_operating_settings"
         return None if self.b.regimes.assign(settings)[1][0] else "unseen_operating_condition"
 
     def _update_state(self, rec: dict):
@@ -320,9 +350,10 @@ class PdmService:
         replay. Returns (faults, critical reasons, condition problem or None)."""
         eid, cyc, ts = int(rec["engine_id"]), int(rec["cycle"]), float(rec["timestamp"])
         self.last_cycle[eid] = cyc
-        self.last_ts[eid] = max(ts, self.last_ts.get(eid, ts))
+        self.last_ts[eid] = ts
+        self.max_ts[eid] = max(ts, self.max_ts.get(eid, ts))
         settings = _settings(rec)
-        problem = self._condition_problem(settings)
+        problem = self._condition_problem(rec, settings)
         if problem:                 # no sensor rules, nothing for the history or baseline, and not a clean cycle
             self.clean_streak[eid] = 0
             return [], [], problem
@@ -356,9 +387,10 @@ class PdmService:
         return faults, crit, None
 
     def _forget(self, eid: int):
-        for held in (self.hist, self.cycles, self.base_rows, self.last_cycle, self.last_ts, self.low_streak,
-                     self.clean_streak, self.gap_left, self.in_fallback):
+        for held in (self.hist, self.cycles, self.base_rows, self.last_cycle, self.last_ts, self.max_ts,
+                     self.low_streak, self.clean_streak, self.gap_left, self.in_fallback):
             held.pop(eid, None)
+        self.labelled = {k for k in self.labelled if k[0] != eid}
         self.monitor.reset(eid)
         for key in [k for k in self.decisions if k[0] == eid]:
             del self.decisions[key], self.hashes[key]
@@ -388,6 +420,7 @@ class PdmService:
         self.counters.update({k: v for k, v in self.journal.counters().items() if k in self.counters})
         self.latencies = self.journal.latencies(LATENCY_KEEP)
         self.labels = self.journal.labels()
+        self.labelled = self.journal.labelled()     # a reset has already removed the engine's entries
         self.alerts = self.journal.alerts()
 
     # ------------------------------------------------------------------ main entry -------------
@@ -450,7 +483,7 @@ class PdmService:
         if eid in self.last_cycle:                       # accepting it would make every true record after it wrong
             jumps = [why for why, too_far in (
                 ("implausible_cycle_jump", cyc - self.last_cycle[eid] > MAX_CYCLE_JUMP),
-                ("implausible_time_jump", float(rec["timestamp"]) - self.last_ts[eid] > MAX_TIME_JUMP_S)) if too_far]
+                ("implausible_time_jump", float(rec["timestamp"]) - self.max_ts[eid] > MAX_TIME_JUMP_S)) if too_far]
             if jumps:
                 d = Decision(eid, cyc, QUARANTINED, reasons=jumps, message="record quarantined (implausible jump)")
                 self._quarantine(rec, d)
