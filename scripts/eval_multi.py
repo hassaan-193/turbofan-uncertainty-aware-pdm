@@ -280,7 +280,7 @@ def summary(report: dict) -> str:
             "| Set | Criterion | Required | Measured | Status |", "|---|---|---|---|---|"]
     out += [f"| {c['set']} | {c['criterion']} | {c['required']} | {c['measured']} | {'PASS' if c['pass'] else 'FAIL'} |"
             for c in report["criteria"]]
-    out += ["", "The sensor, fault, operating-condition and latency criteria are not checked here."]
+    out += ["", "The sensor, fault, operating-condition and latency criteria are in results/e10_summary.md."]
     for name, s in report["sets"].items():
         n, pub = s["engines"], PUBLISHED[name]
         out += ["", f"## {name}: {n['fit']} fit, {n['calibration']} calibration, {n['holdout']} hold-out, "
@@ -412,7 +412,7 @@ def main():
     checks = criteria(sets)
     report = {"protocol": "docs/protocol.md", "smoke": smoke, "git_commit": git_commit(), "seeds": list(seeds),
               "seconds": round(time.time() - t0), "published": PUBLISHED, "criteria": checks,
-              "all_criteria_pass": all(c["pass"] for c in checks), "sets": sets}
+              "accuracy_coverage_pass": all(c["pass"] for c in checks), "sets": sets}
     (out / "e9_multi_condition.json").write_text(json.dumps(report, indent=2, default=_plain), encoding="utf-8")
     (out / "e9_summary.md").write_text(summary(report), encoding="utf-8")
     figure(report, figures / "e9_multi_condition.png")

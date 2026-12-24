@@ -45,7 +45,7 @@ def window_features(w: np.ndarray) -> list[float]:
     hist = np.histogram(w, 10)[0] / n
     pats = np.argsort(np.lib.stride_tricks.sliding_window_view(w, 3), axis=1) @ np.array([9, 3, 1])
     pp = np.unique(pats, return_counts=True)[1] / len(pats)
-    fft = np.abs(np.fft.rfft(w, max(n, 20)))     # 11 coefficients even for a test record shorter than 20 cycles
+    fft = np.abs(np.fft.rfft(w, max(n, WINDOW)))     # a short test record gets the same frequency bins as training
     f = np.arange(len(fft))
     p = fft / fft.sum() if fft.sum() > 0 else np.full(len(fft), 1 / len(fft))
     centroid = float(p @ f)
