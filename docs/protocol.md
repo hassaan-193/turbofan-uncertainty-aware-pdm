@@ -58,4 +58,8 @@ The model is chosen from the data: one operating condition uses the FD003 model,
 
 ## Post-hoc changes
 
-None yet.
+- Sensor-check thresholds: no value on the grid flags at most 0.5 % of clean calibration records on FD002-FD004
+  (4.4 %, 2.4 % and 4.9 % with the configured values), so the FD001 values (5, 8, 2.0) are used for all sets.
+- Re-implemented published method: test records shorter than the window are now zero-padded, so their frequency
+  features use the training bins (a code fault found by review while the evaluation was running, before any E9
+  result was read). Only FD002 and FD004 have such records.
