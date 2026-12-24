@@ -8,8 +8,11 @@ POST /cases/<id>/action         {"action": "...", "note": "..."}
 POST /cases/<id>/override       {"decision": "...", "reason": "..."}
 POST /thresholds                {"name": "...", "value": 0}
 POST /labels                    {"engine_id": 1, "cycle": 1, "true_rul": 0}   delayed outcome, role with 'record_outcome'
+                                one per engine and cycle: a second one gets 409
 
 A body is a JSON object of at most 64 KiB, sent with a Content-Length. A refused request gets a 4xx and {"error": ...}.
+Every POST needs Content-Type: application/json, else 415: a page on another site could otherwise post with the
+browser's saved login (for JSON the browser asks first with OPTIONS, which this server refuses).
 HTTP Basic login. Plain HTTP, so it binds to this machine only; a real deployment needs TLS in front.
 """
 from __future__ import annotations
@@ -162,6 +165,9 @@ def make_server(service, users, host: str = "127.0.0.1", port: int = 8765) -> Th
                 parts = [p for p in self.path.split("?")[0].split("/") if p]
                 if method == "GET" and parts == ["health"]:
                     return self._send(200, {"status": "ok", "versions": service.b.versions})
+                # before the login: a form or plain text from another site arrives with the browser's saved password
+                if method == "POST" and self.headers.get_content_type() != "application/json":
+                    return self._send(415, {"error": "send the body with Content-Type: application/json"})
                 user = self._user()
                 if user is None:
                     return self._send(401, {"error": "login required"})
@@ -228,10 +234,11 @@ def make_server(service, users, host: str = "127.0.0.1", port: int = 8765) -> Th
                         raise ValueError("'true_rul' must not be negative")
                     with service.lock:
                         d = service.decisions.get((engine_id, cycle))
-                        if d is not None and d.lo is not None:
-                            # estimates stop at the cap, so a longer true life is compared as the cap
-                            service.register_label(min(true_rul, CFG.data.rul_cap), d.lo, d.hi, d.rul)
-                    if d is None or d.lo is None:
+                        # estimates stop at the cap, so a longer true life is compared as the cap
+                        outcome = service.record_outcome(engine_id, cycle, min(true_rul, CFG.data.rul_cap))
+                    if outcome == "duplicate":      # counted again and again, one outcome would swamp the coverage
+                        return self._send(409, {"error": "an outcome for this engine and cycle is already on record"})
+                    if outcome != "ok":             # "no_estimate"
                         return self._send(404, {"error": "no RUL estimate on record for this engine and cycle"})
                     service.audit.log("outcome_label", engine_id=engine_id, cycle=cycle, true_rul=true_rul,
                                       rul=d.rul, lo=d.lo, hi=d.hi, role=role, actor=name)

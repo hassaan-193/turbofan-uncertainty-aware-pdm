@@ -12,6 +12,7 @@ from .config import CFG, ROOT
 
 COLS = ["engine_id", "cycle", "op1", "op2", "op3"] + [f"s{i}" for i in range(1, 22)]
 MAX_ROWS, MAX_ENGINES = 200_000, 1_000      # limits of one upload
+MAX_MB, MAX_LINE = 50, 64 * 1024            # its size, and the characters of one line (of one record in a CSV)
 
 
 def raw_dir() -> Path:
@@ -43,12 +44,16 @@ def load_fd001(directory: Path | None = None):
 
 
 def _text(source) -> str:
+    limit = MAX_MB * 1024 * 1024
     if isinstance(source, (str, Path)):
-        blob = Path(source).read_bytes()
+        with open(source, "rb") as f:
+            blob = f.read(limit + 1)                    # enough to see that it is too large, and no more
     elif isinstance(source, (bytes, bytearray, memoryview)):
         blob = bytes(source)
     else:       # file object; getvalue() still holds everything if it has been read before (Streamlit reruns)
-        blob = source.getvalue() if hasattr(source, "getvalue") else source.read()
+        blob = source.getvalue() if hasattr(source, "getvalue") else source.read(limit + 1)
+    if len(blob) > limit:
+        raise ValueError(f"the file is larger than {MAX_MB} MB: split it")
     if isinstance(blob, str):
         return blob.removeprefix("\ufeff")
     try:
@@ -57,11 +62,32 @@ def _text(source) -> str:
         raise ValueError("the file is not plain UTF-8 text: upload a CSV (UTF-8) or C-MAPSS text file") from None
 
 
-def _csv_rows(reader):
-    """(first line number, fields) of every non-blank CSV record."""
-    start = 1
+def _lines(stream):
+    """The lines of the upload. One over MAX_LINE characters is refused before it is read out whole or split up."""
+    for n, line in enumerate(iter(lambda: stream.readline(MAX_LINE + 1), ""), 1):
+        if len(line) > MAX_LINE:
+            raise ValueError(f"line {n} is longer than {MAX_LINE:,} characters: this is not a file of engine records")
+        yield line
+
+
+def _csv_rows(lines):
+    """(first line number, fields) of every non-blank CSV record. A quoted value can carry a record over many lines,
+    so MAX_LINE holds for the record as a whole."""
+    start, size = 1, 0
+
+    def counted():
+        nonlocal size
+        for line in lines:
+            size += len(line)
+            if size > MAX_LINE:
+                raise ValueError(f"line {start} starts a record of more than {MAX_LINE:,} characters: "
+                                 "check for an unmatched quote")
+            yield line
+
+    reader = csv.reader(counted())
     try:
         for row in reader:
+            size = 0
             if any(c.strip() for c in row):
                 yield start, row
             start = reader.line_num + 1
@@ -83,13 +109,16 @@ def read_upload(source, sensors=None) -> pd.DataFrame:
     """
     sensors = list(sensors or CFG.data.sensors)
     stream = io.StringIO(_text(source), newline="")
-    first = next((line for line in stream if line.strip()), None)
+    first = next((line for line in _lines(stream) if line.strip()), None)
     if first is None:
         raise ValueError("the file is empty")
     stream.seek(0)
     if "," in first:                                    # CSV with a header
-        rows = _csv_rows(csv.reader(stream))
-        header = [c.strip().lower() for c in next(rows)[1]]
+        rows = _csv_rows(_lines(stream))
+        names = next(rows, None)
+        if names is None:                               # nothing but commas, spaces and quotes
+            raise ValueError("the file is empty")
+        header = [c.strip().lower() for c in names[1]]
         missing = [c for c in COLS[:5] + sensors if c not in header]
         if missing:
             raise ValueError(f"missing column(s) in the CSV header: {', '.join(missing)}")
@@ -100,7 +129,7 @@ def read_upload(source, sensors=None) -> pd.DataFrame:
         index, width = [header.index(c) for c in cols], len(header)
         expected = f"the header has {width}"
     else:                                               # C-MAPSS text
-        rows = ((n, f) for n, line in enumerate(stream, 1) if (f := line.split()))
+        rows = ((n, f) for n, line in enumerate(_lines(stream), 1) if (f := line.split()))
         cols, index, width = COLS, range(len(COLS)), len(COLS)
         expected = f"C-MAPSS text has {width} (a CSV file needs commas and a header line)"
 

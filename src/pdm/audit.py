@@ -2,6 +2,10 @@
 
 Each record carries the hash of the one before it, so an edited or removed line breaks the chain. Lines cut from the
 end leave a shorter chain that is still valid, so the newest hash is also kept in `<log>.head` and must match.
+Limitation: cutting lines from the end and also deleting the head file goes unnoticed; catching that needs a copy of
+the newest hash kept somewhere else (an external anchor).
+
+Only one process may write a log: a program takes its folder with `lock_folder` before it opens the log.
 """
 from __future__ import annotations
 
@@ -14,6 +18,29 @@ from pathlib import Path
 
 REQUIRED_FIELDS = ("seq", "ts", "event", "model_version", "preprocessing_version", "calibration_version",
                    "prev_hash", "hash")
+
+_HELD: list = []        # the lock files this process holds: closing one would give its lock up
+
+
+def lock_folder(folder: str | Path):
+    """Take `folder` for this process until it ends, so that no second process writes to the audit log in it (two
+    writers break the hash chain). Returns the open lock file, or None if the folder is already held. Call it once per
+    process: a second call returns None too."""
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    f = open(Path(folder) / ".lock", "ab")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            f.seek(0)                                   # it locks one byte at the current position
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        return None
+    _HELD.append(f)
+    return f
 
 
 class AuditLog:

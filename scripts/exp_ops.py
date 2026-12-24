@@ -67,7 +67,8 @@ def _over_http(b, recs):
         server = make_server(svc, users, port=0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}/ingest"
-        head = {"Authorization": "Basic " + base64.b64encode(f"feed:{password}".encode()).decode()}
+        head = {"Content-Type": "application/json",
+                "Authorization": "Basic " + base64.b64encode(f"feed:{password}".encode()).decode()}
         ms = []
         for r in recs:
             t0 = time.perf_counter()

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from pdm.artifact import Bundle                  # noqa: E402
-from pdm.audit import AuditLog                   # noqa: E402
+from pdm.audit import AuditLog, lock_folder      # noqa: E402
 from pdm.config import CFG                       # noqa: E402
 
 MODEL = ROOT / "models" / "pdm_bundle.joblib"
@@ -33,6 +33,9 @@ def rollback():
 def purge_audit(days: float | None = None):
     days = float(days or CFG.service.audit_retention_days)
     for path in (ROOT / "runtime").glob("*/audit.jsonl"):
+        if lock_folder(path.parent) is None:
+            print(f"{path}: in use by a running app, skipped")
+            continue
         n = AuditLog(path).purge(time.time() - days * 86400)
         print(f"{path}: removed {n} records older than {days:.0f} days")
 

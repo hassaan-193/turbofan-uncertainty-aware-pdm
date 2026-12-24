@@ -189,7 +189,9 @@ def test_api_requires_login_and_enforces_roles(bundle, data, tmp_path):
     base = f"http://127.0.0.1:{server.server_address[1]}"
 
     def call(path, body=None, user=None, password="test-only-password"):
-        head = {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()} if user else {}
+        head = {"Content-Type": "application/json"}
+        if user:
+            head["Authorization"] = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
         req = urllib.request.Request(base + path, json.dumps(body).encode() if body else None, head)
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
