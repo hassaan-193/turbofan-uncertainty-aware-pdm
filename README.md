@@ -45,12 +45,14 @@ If the files are missing, `download_data` fetches them again (12.4 MB) from
 .venv\Scripts\python -m scripts.train                     # production model -> models/pdm_bundle.joblib
 .venv\Scripts\python -m scripts.run_experiments           # all experiments -> results/ (allow 2.5 hours on a laptop CPU)
 .venv\Scripts\python -m scripts.run_experiments e1 e3     # or a subset
-.venv\Scripts\python -m scripts.create_users --demo       # one account per role; passwords are printed once
+.venv\Scripts\python -m scripts.create_users --demo       # one account per role, all with the password: password
 .venv\Scripts\streamlit run app/dashboard.py              # dashboard (log in with an account from above)
 .venv\Scripts\python -m scripts.serve                     # JSON API on http://127.0.0.1:8765
 ```
 
-No passwords are stored in the repository. Accounts are kept, hashed, in `runtime/users.json` (ignored by git).
+The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer` and `safety_officer`. `--demo`
+gives all five the password `password`, for local demonstration only; run `create_users` without it to choose your own.
+Accounts are kept, hashed, in `runtime/users.json` (ignored by git). A locked account opens again after a restart.
 
 ### API
 

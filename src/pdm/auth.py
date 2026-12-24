@@ -1,6 +1,7 @@
 """Login for the dashboard and API: salted PBKDF2 password hashes, one role per user, lockout on guessing.
 
-No passwords are stored in the repository. Create accounts with `python -m scripts.create_users`.
+Create accounts with `python -m scripts.create_users`; its `--demo` mode gives every account the password "password",
+for local demonstration only.
 """
 from __future__ import annotations
 
@@ -40,11 +41,11 @@ class UserStore:
     def users(self) -> dict:
         return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
 
-    def add(self, username: str, password: str, role: str):
+    def add(self, username: str, password: str, role: str, min_length: int = MIN_LENGTH):
         if role not in PERMISSIONS:
             raise ValueError(f"unknown role '{role}'")
-        if len(password) < MIN_LENGTH:
-            raise ValueError(f"password must have at least {MIN_LENGTH} characters")
+        if len(password) < min_length:
+            raise ValueError(f"password must have at least {min_length} characters")
         users = self.users()
         users[username] = {"role": role, "password": hash_password(password)}
         self.path.parent.mkdir(parents=True, exist_ok=True)

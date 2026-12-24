@@ -743,6 +743,9 @@ def require_login():
     if "user" in st.session_state:
         return st.session_state["user"]
     users = user_store()
+    # the glass top bar holds the page links, so before login it is only an empty band: hide it
+    st.html('<style>.stApp [data-testid="stHeader"] { background: transparent; border: 0; '
+            '-webkit-backdrop-filter: none; backdrop-filter: none; }</style>')
     _, middle, _ = st.columns([1, 2, 1])
     with middle:
         st.markdown("## :material/flight: Turbofan Engine Health")
