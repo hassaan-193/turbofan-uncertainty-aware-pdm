@@ -170,7 +170,7 @@ measured value, status and the caveats; the figures are in `results/figures/`.
 
 | Measure | Result |
 |---|---|
-| RMSE, 100 official test engines, capped RUL (5 seeds) | 12.20 ± 0.86; published method 13.26, our re-implementation of it 15.75 |
+| RMSE, 100 official test engines, capped RUL (5 seeds) | 12.20 ± 0.86; published method 13.26; our re-implementation of it 16.18 on the same split (15.75 fitted on all engines) |
 | 90 % interval coverage (PICP), mean width | 0.915 ± 0.021, 30 cycles |
 | sensor-fault detection / clean records flagged | 99.9 % of episodes / 0.14 % |
 | latency p95, in the service / over HTTP | 19 ms / 38 ms |
