@@ -236,6 +236,11 @@ def make_server(service, users, host: str = "127.0.0.1", port: int = 8765) -> Th
                     service.audit.log("outcome_label", engine_id=engine_id, cycle=cycle, true_rul=true_rul,
                                       rul=d.rul, lo=d.lo, hi=d.hi, role=role, actor=name)
                     return self._send(200, {"ok": True})
+                if method == "POST" and parts == ["reset"]:
+                    b = _object(raw)
+                    engine_id, reason = _number(b, "engine_id", int), _text(b, "reason")
+                    service.reset_engine(role, engine_id, reason, actor=name)       # checks the role itself
+                    return self._send(200, {"ok": True})
                 return self._send(404, {"error": "not found"})
             except AccessDenied as e:
                 return self._send(403, {"error": str(e)})
