@@ -1,7 +1,9 @@
 # Files to try the upload page with
 
-Made by `python -m scripts.make_samples` from training engines only (seed-0 hold-out engines), cut part-way through life. The true remaining life at the last record is given to compare with the estimate.
+Made by `python -m scripts.make_samples` from training engines only. In each set these are the three engines of median life among the hold-out engines of the seed-0 split, which the seed-0 model was not fitted or calibrated on. They are chosen by their life alone, never by what a model says about them, and each is cut part-way through its life. The true remaining life at the last record is given to compare with the estimate; estimates stop at 125 cycles, shown as "125 or more".
 
-- `fd001_one_condition.csv` (CSV with a header, one operating condition): engine 39: cycles 1-51, 77 left; engine 57: cycles 1-103, 34 left; engine 70: cycles 1-127, 10 left.
-- `fd003_one_condition.txt` (NASA text format, one operating condition, two fault types): engine 80: cycles 1-59, 88 left; engine 79: cycles 1-124, 42 left; engine 70: cycles 1-160, 12 left.
-- `fd004_several_conditions.txt` (NASA text format, six operating conditions, two fault types): engine 77: cycles 1-59, 89 left; engine 114: cycles 1-121, 40 left; engine 170: cycles 1-150, 11 left.
+No fault was added to these files. The sensor checks can still raise a false alarm (a healthy sensor reported as biased, stuck or spiking, which can even withhold the RUL), and a 90 % interval can miss the true value.
+
+- `fd001_one_condition.csv` (CSV with a header, one operating condition): engine 80: cycles 1-74, 111 left; engine 32: cycles 1-143, 48 left; engine 55: cycles 1-179, 14 left.
+- `fd003_one_condition.txt` (NASA text format, one operating condition, two fault types): engine 64: cycles 1-78, 117 left; engine 89: cycles 1-155, 52 left; engine 57: cycles 1-200, 15 left.
+- `fd004_several_conditions.txt` (NASA text format, six operating conditions, two fault types): engine 15: cycles 1-90, 134 left; engine 169: cycles 1-170, 57 left; engine 8: cycles 1-214, 16 left.

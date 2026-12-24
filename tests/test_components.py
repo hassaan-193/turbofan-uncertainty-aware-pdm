@@ -240,17 +240,17 @@ def _csv(*rows, header=SHEET) -> bytes:
 
 
 def test_read_upload_reads_the_sample_files(data):
-    samples = {"fd001_one_condition.csv": {39: 51, 57: 103, 70: 127},       # engine: cycles (samples/README.md)
-               "fd003_one_condition.txt": {70: 160, 79: 124, 80: 59},
-               "fd004_several_conditions.txt": {77: 59, 114: 121, 170: 150}}
+    samples = {"fd001_one_condition.csv": {80: 74, 32: 143, 55: 179},       # engine: cycles (samples/README.md)
+               "fd003_one_condition.txt": {64: 78, 89: 155, 57: 200},
+               "fd004_several_conditions.txt": {15: 90, 169: 170, 8: 214}}
     for name, engines in samples.items():
         df = read_upload(ROOT / "samples" / name, SENSORS)
         assert list(df.columns) == COLS
         assert df.groupby("engine_id")["cycle"].agg(["min", "max", "count"]).to_dict("index") == {
             e: {"min": 1, "max": n, "count": n} for e, n in engines.items()}
     got = read_upload(ROOT / "samples" / "fd001_one_condition.csv", SENSORS)    # training engines, cut short
-    want = data[0][(data[0].engine_id == 39) & (data[0].cycle <= 51)]
-    np.testing.assert_allclose(got[got.engine_id == 39][SHEET], want[SHEET])    # every value in its own column
+    want = data[0][(data[0].engine_id == 80) & (data[0].cycle <= 74)]
+    np.testing.assert_allclose(got[got.engine_id == 80][SHEET], want[SHEET])    # every value in its own column
     assert got[["s1", "s5"]].isna().all().all()                                 # not in the file, not needed
 
 

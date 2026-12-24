@@ -1,7 +1,9 @@
 """Small files to try the dashboard's "Upload engine data" page with, in samples/:  python -m scripts.make_samples
 
-Only training files are read. The engines are hold-out engines of the seed-0 split, which no served model was fitted or
-calibrated on, each cut part-way through its life so that there is a remaining life to estimate.
+Only training files are read. In each set the engines are the three of median life among the hold-out engines of the
+seed-0 split (Bundle.split["holdout"]), which the seed-0 model was not fitted or calibrated on: typical engines, chosen
+by their life alone and never by what a model says about them. Each is cut part-way through its life, so that there is a
+remaining life to estimate.
 """
 from __future__ import annotations
 
@@ -25,12 +27,13 @@ SAMPLES = {                     # file -> (set, what it shows)
 
 
 def cut_engines(name: str):
-    """The lines of three hold-out engines of one training file up to their cuts, and (engine, kept, life) of each."""
+    """The lines of three typical hold-out engines of one training file up to their cuts, and (engine, kept, life)."""
     lines = (raw_dir() / f"train_{name}.txt").read_text(encoding="utf-8").splitlines()
     keys = [tuple(int(v) for v in line.split()[:2]) for line in lines]        # (engine, cycle) of each line
     life = Counter(engine for engine, _ in keys)                              # run to failure: life = last cycle
-    held = split_engines(life, seed=0)[2]
-    chosen = sorted((int(e) for e in held), key=lambda e: (life[e], e))[:len(CUTS)]    # the shortest: small files
+    held = sorted((int(e) for e in split_engines(life, seed=0)[2]), key=lambda e: (life[e], e))
+    first = (len(held) - len(CUTS)) // 2                                      # the middle of the order by life
+    chosen = held[first:first + len(CUTS)]
     keep = {e: round(life[e] * share) for e, share in zip(chosen, CUTS)}
     return ([line for line, (e, c) in zip(lines, keys) if c <= keep.get(e, 0)],
             [(e, keep[e], life[e]) for e in chosen])
@@ -39,8 +42,14 @@ def cut_engines(name: str):
 def main():
     OUT.mkdir(exist_ok=True)
     notes = ["# Files to try the upload page with", "",
-             "Made by `python -m scripts.make_samples` from training engines only (seed-0 hold-out engines), cut part-way "
-             "through life. The true remaining life at the last record is given to compare with the estimate.", ""]
+             "Made by `python -m scripts.make_samples` from training engines only. In each set these are the three "
+             "engines of median life among the hold-out engines of the seed-0 split, which the seed-0 model was not "
+             "fitted or calibrated on. They are chosen by their life alone, never by what a model says about them, and "
+             "each is cut part-way through its life. The true remaining life at the last record is given to compare "
+             "with the estimate; estimates stop at 125 cycles, shown as \"125 or more\".", "",
+             "No fault was added to these files. The sensor checks can still raise a false alarm (a healthy sensor "
+             "reported as biased, stuck or spiking, which can even withhold the RUL), and a 90 % interval can miss the "
+             "true value.", ""]
     for file, (name, shows) in SAMPLES.items():
         lines, engines = cut_engines(name)
         if file.endswith(".csv"):

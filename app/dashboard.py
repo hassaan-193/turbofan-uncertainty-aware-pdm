@@ -25,7 +25,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from pdm.api import make_server                                                 # noqa: E402
 from pdm.artifact import Bundle, train_bundle                                   # noqa: E402
-from pdm.auth import UserStore                                                  # noqa: E402
+from pdm.audit import lock_folder                                               # noqa: E402
+from pdm.auth import MAX_NAME, UserStore                                        # noqa: E402
 from pdm.config import CFG                                                      # noqa: E402
 from pdm.data import label_test, label_train, load_fd001, read_upload           # noqa: E402
 from pdm.faults import apply_episodes, critical_scenario, make_episodes         # noqa: E402
@@ -33,6 +34,7 @@ from pdm.features import SENSORS                                                
 from pdm.monitor import OperationalMonitor                                      # noqa: E402
 from pdm.rbac import AccessDenied, authorize, is_allowed                        # noqa: E402
 from pdm.regimes import SETTINGS, Regimes                                       # noqa: E402
+from pdm.review import ACTION_TO_STATUS, PROTECTED                              # noqa: E402
 from pdm.service import UNAVAILABLE_TEXT, PdmService, StandaloneModel           # noqa: E402
 
 st.set_page_config(page_title="Turbofan Engine Health", page_icon=":material/flight:", layout="wide")
@@ -46,6 +48,7 @@ MODEL_NOTE = {"FD001": "one operating condition, one fault type", "FD002": "six 
 # the model an upload gets, best first: by whether its records show several operating conditions
 AUTO_MODEL = {False: ("FD003", "FD001"), True: ("FD004", "FD002", "FD001")}
 MAX_REPLAY = 20_000                       # records run from one upload (a few minutes of work)
+SYSTEM = "system: model update"           # who the audit log names for a reset that no person asked for
 SCENARIOS = {"clean": "Clean", "faults": "Mixed faults", "dropout": "Sensor dropout", "stuck": "Stuck sensors",
              "bias": "Slow bias", "outage": "Model outage", "records": "Bad records"}
 CRITICAL = {"dropout": ("multi_dropout", 15), "stuck": ("multi_stuck", 15), "bias": ("critical_bias", 30)}
@@ -91,7 +94,10 @@ REASONS = {
     "implausible_time_jump": "The time stamp is too far past the engine's last one to be real",
     "unseen_operating_condition": "The operating condition is not one the model was trained on",
     "missing_operating_settings": "The record lacks the operating settings this model needs",
+    "model_changed": "The result was made by another model or calibration, so it is not current",
 }
+# codes that need more than their underscores taken out to read well
+WORDS = {"ml_engineer": "ML engineer", "refer_safety": "refer to safety", "referred_safety": "referred to safety"}
 CHANNEL_STATE = {"critical_channel_lost": "has been unusable for several cycles", "critical_channel_stuck": "is stuck",
                  "critical_channel_biased": "is biased"}
 FAULT_WORDS = {"missing": "Missing", "stuck": "Stuck", "spike": "Spike", "range": "Out of range", "bias": "Biased",
@@ -222,13 +228,39 @@ def demo_fleet(test) -> list[int]:
     return [int(e) for e in (*final.index[:6], *quick.index[:12], *final.index[-4:])]
 
 
+def process_store() -> dict:
+    """What there may be only one of per process, for this runtime folder: kept on the sys module, so that it outlives
+    a rerun of this script and a cleared Streamlit cache."""
+    return sys.__dict__.setdefault("pdm_dashboard", {}).setdefault(str(RUNTIME), {})
+
+
+def hold_runtime_folder() -> bool:
+    """Take runtime/dashboard for this process before its audit log is opened: a second writer would break the hash
+    chain. False when another process (another copy of the app) holds it."""
+    store = process_store()
+    with store.setdefault("guard", threading.Lock()):       # two browser tabs can arrive at once
+        if store.get("lock") is None:                       # a second call of lock_folder would return None too
+            store["lock"] = lock_folder(RUNTIME / "dashboard")
+    return store["lock"] is not None
+
+
 @st.cache_resource(show_spinner="Replaying the demonstration fleet (first start only)...")
 def fleet_service():
     """A persistent service: cases, audit log and engine histories survive restarts (runtime/dashboard)."""
+    store = process_store()
+    if "service" in store:                  # the cache was cleared: a second service would be a second writer
+        return store["service"]
     _, test, b = load()
     svc = PdmService(b, state_dir=RUNTIME / "dashboard")
     ids = demo_fleet(test)
-    reset = {r["engine_id"] for r in svc.audit.records if r["event"] == "engine_reset"}      # not to be fed again
+    reset = {r["engine_id"] for r in svc.audit.records                              # by a person: not to be fed again
+             if r["event"] == "engine_reset" and r.get("actor") != SYSTEM}
+    if svc.from_other_model():              # a model update: what the old model said is not current, so feed again
+        loaded = (b.versions["model"], b.versions["calibration"])
+        for e in ids:
+            d = svc.decisions.get((e, svc.last_cycle.get(e)))
+            if d and e not in reset and (d.model_version, d.calibration_version) != loaded:
+                svc.reset_engine("safety_officer", e, "model or calibration changed: fed again", actor=SYSTEM)
     for e in ids:
         if e in svc.last_cycle or e in reset:
             continue
@@ -237,6 +269,7 @@ def fleet_service():
             g, _ = critical_scenario(g, SENSORS, b.critical, b.stats, np.random.default_rng(1), "multi_dropout", 0.8, 40)
         for _, r in g.iterrows():
             svc.ingest(rec(r))
+    store["service"] = svc
     return svc
 
 
@@ -251,11 +284,15 @@ def api_server():
     Returns a note to display when it could not start."""
     svc, users = fleet_service(), user_store()
     users.audit = svc.audit                                  # logins and failed logins go to the fleet's log
+    store = process_store()
+    if "api" in store:                                       # still serving from before the cache was cleared
+        return None
     try:
         server = make_server(svc, users, port=API_PORT)
     except OSError:
         return f"The API is off: port {API_PORT} on this machine is not free, so nothing sent to it reaches this dashboard."
     threading.Thread(target=server.serve_forever, name="pdm-api", daemon=True).start()
+    store["api"] = server
     return None
 
 
@@ -372,27 +409,47 @@ def sensor_label(channel: str) -> str:
     return f"{SENSOR_NAMES[channel][0]} ({channel})" if channel in SENSOR_NAMES else channel
 
 
+def in_words(code: str) -> str:
+    """A code as a person writes it: a role, an action, a case status, or an alert's name and its sensor."""
+    key, _, arg = code.partition(":")
+    text = WORDS.get(key, key.replace("_", " "))
+    return f"{text}: {sensor_label(arg)}" if arg else text
+
+
+def count(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def blank(value) -> str:
+    return "" if value is None else str(value)
+
+
+def plain_text(value):
+    """Typed text on its way into a table that can be downloaded: a spreadsheet must not run it as a formula."""
+    return f"'{value}" if str(value).startswith(("=", "+", "-", "@")) else value
+
+
 def explain(reasons) -> list[str]:
     """Reason codes as sentences a maintenance engineer can read, saying each thing once."""
     codes = [c for c in reasons if c]
     named = {c.partition(":")[2] for c in codes if c.startswith(("critical_channel_stuck:", "critical_channel_biased:"))}
-    counted = any(c.startswith("multi_channel_fault:") for c in codes)
+    most = max((int(c.partition(":")[2]) for c in codes if c.startswith("multi_channel_fault:")), default=0)
     out = []
     for code in codes:
         key, _, arg = code.partition(":")
-        if (key == "critical_channel_lost" and arg in named) or (key == "fault_fraction_exceeded" and counted):
+        if (key == "critical_channel_lost" and arg in named) or (key == "fault_fraction_exceeded" and most):
             continue                                             # another line already says this
         if key in CHANNEL_STATE:
             out.append(f"Critical sensor {sensor_label(arg)} {CHANNEL_STATE[key]}")
-        elif key == "multi_channel_fault":
-            out.append(f"{arg} sensors are faulty at once")
+        elif key == "multi_channel_fault":                       # a case gathers the counts of many records
+            out.append(f"{most} sensors are faulty at once")
         elif key == "model_error":
             out.append("The model service is unavailable")
         elif key == "setting_non_numeric":
             out.append(f"Operating setting {arg} is not a number")
         else:
             out.append(REASONS.get(key, code.replace("_", " ")))
-    return out
+    return list(dict.fromkeys(out))
 
 
 # ------------------------------------------------------------------ results per engine ---------
@@ -404,7 +461,8 @@ def urgent_first(df: pd.DataFrame) -> pd.DataFrame:
 def status_tiles(label: str, df: pd.DataFrame):
     tiles([(label, len(df))] + [
         (f"{STATUS[status][1]} {name}", int((df.status == status).sum()))
-        for status, name in (("FALLBACK", "Inspect now"), ("REVIEW", "Needs review"), ("NORMAL", "No flag"))])
+        for status, name in (("FALLBACK", "Inspect now"), ("REVIEW", "Needs review"), ("QUARANTINED", "Invalid data"),
+                             ("NORMAL", "No flag"))])
 
 
 def result_columns(df: pd.DataFrame) -> dict:
@@ -629,7 +687,7 @@ def run_upload(data: pd.DataFrame, b, thresholds: dict):
     Returns the replay table and the engines that had no healthy baseline."""
     svc = PdmService(b)
     svc.thresholds.update(thresholds)
-    bar = st.progress(0.0, text=f"Running {len(data):,} records...")
+    bar = st.progress(0.0, text=f"Running {count(len(data), 'record')}...")
     rows = []
     for i, (_, r) in enumerate(data.iterrows(), 1):
         rows.append({**step(svc, int(r.cycle), rec(r)), "engine_id": int(r.engine_id)})
@@ -697,14 +755,27 @@ def page_upload():
     _, rows, no_baseline = st.session_state["upload_result"]
     threshold = changed.get("risk_lb", b.risk_lb)
 
-    if no_baseline:
-        named = ", ".join(map(str, no_baseline[:10])) + (f" and {len(no_baseline) - 10} more" if len(no_baseline) > 10 else "")
-        st.warning(f"No healthy baseline for engine {named}, so no RUL is shown: a history must start by cycle {start} and "
-                   "include early, complete cycles.", icon=":material/history:")
+    if no_baseline:                                                     # say of each engine what keeps its RUL back
+        first = data.groupby("engine_id").cycle.min()
+        unseen = set(rows.engine_id[rows.reasons.str.contains("unseen_operating_condition")])
+        late = [e for e in no_baseline if first[e] > start]
+        unknown = [e for e in no_baseline if e in unseen and e not in late]
+        rest = [e for e in no_baseline if e not in late + unknown]
+        for engines, why in (
+                (late, f"a history must start by cycle {start} and include early, complete cycles"),
+                (unknown, f"records at an operating condition the {name} model was not trained on are left out, and "
+                          "those that remain have no early, complete cycles"),
+                (rest, "the early cycles have gaps, or missing or faulty readings")):
+            if engines:
+                more = f" and {len(engines) - 10} more" if len(engines) > 10 else ""
+                st.warning(f"No healthy baseline for engine{'s' if len(engines) > 1 else ''} "
+                           f"{', '.join(map(str, engines[:10]))}{more}, so no RUL is shown: {why}.",
+                           icon=":material/history:")
     latest = rows.groupby("engine_id").tail(1)
     latest = urgent_first(latest.assign(state=latest.status.map(lambda s: STATUS[s][0]),
                                         why=["; ".join(explain(r.split(", "))) for r in latest.reasons]))
-    st.caption(f"{len(rows):,} records run through the {name} model ({MODEL_NOTE[name]}). Latest result per engine.")
+    ran = count(len(rows), "record")
+    st.caption(f"{ran} run through the {name} model ({MODEL_NOTE[name]}). Latest result per engine.")
     status_tiles("Engines", latest)
     table = pd.DataFrame({**result_columns(latest), "Why": latest.why})
     result_table(table)
@@ -750,10 +821,11 @@ def outcome_card(svc):
             if true_rul is None:
                 st.error("Enter the true remaining life."); return
             with svc.lock:
+                outcome = svc.record_outcome(eid, int(cycle), true_rul)
                 d = svc.decisions.get((eid, int(cycle)))
-                if d is not None and d.lo is not None:
-                    svc.register_label(min(true_rul, RUL_CAP), d.lo, d.hi, d.rul)
-            if d is None or d.lo is None:
+            if outcome == "duplicate":
+                st.error(f"An outcome for engine {eid}, cycle {cycle} is already recorded."); return
+            if outcome != "ok":                                 # "no_estimate"
                 st.error(f"There is no RUL estimate on record for engine {eid} at cycle {cycle}."); return
             svc.audit.log("outcome_label", engine_id=eid, cycle=int(cycle), true_rul=float(true_rul), rul=d.rul, lo=d.lo,
                           hi=d.hi, role=role, actor=name)
@@ -787,6 +859,17 @@ def reset_card(svc):
             st.session_state["resets"] = round_ + 1; st.rerun()
 
 
+def audit_detail(r: dict) -> str:
+    """What an audit entry was about, in words."""
+    if r["event"] == "threshold_changed":
+        return f"{THRESHOLDS[r['name']][0]}: {r['old']:g} to {r['new']:g}"
+    if r.get("status"):                                 # a decision, or a rejected or repeated record
+        return STATUS[r["status"]][0]
+    if code := r.get("action") or r.get("name"):
+        return in_words(code)
+    return r.get("decision") or r.get("reason", "")
+
+
 def page_queue():
     svc = fleet_service()
     name, role = st.session_state["user"]
@@ -804,9 +887,10 @@ def page_queue():
            (f"{STATUS['REVIEW'][1]} Review", int((waiting.kind == "review").sum())),
            ("Handled", len(df) - len(waiting))])
     types = df.kind.map({"fallback": STATUS["FALLBACK"][0], "review": STATUS["REVIEW"][0]})
-    table = pd.DataFrame({"Case": df.case_id, "Engine": df.engine_id, "Type": types, "Status": df.status.str.replace("_", " "),
+    table = pd.DataFrame({"Case": df.case_id, "Engine": df.engine_id, "Type": types, "Status": df.status.map(in_words),
                           "Why": ["; ".join(explain(r)) for r in df.reasons], "Opened (cycle)": df.created_cycle,
-                          "Last (cycle)": df.last_cycle, "By": df.actor.fillna(""), "Note": df.note.fillna("")})
+                          "Last (cycle)": df.last_cycle, "By": df.actor.fillna("").map(plain_text),
+                          "Note": df.note.fillna("").map(plain_text)})
     st.dataframe(table.style.map(lambda v: TINTS.get(v, ""), subset=["Type"]), hide_index=True, width="stretch",
                  column_config={"Why": st.column_config.TextColumn(width="large")})
 
@@ -817,34 +901,47 @@ def page_queue():
         titles = {int(r.case_id): f"Case {r.case_id}: engine {r.engine_id}, {STATUS[r.kind.upper()][0].lower()}"
                   for r in df.itertuples()}
         cid = st.selectbox("Case", list(titles), format_func=titles.get)
-        note = st.text_input("Note")
+        status = df.status[df.case_id == cid].iloc[0]
+        # a closed case is not changed, and an overridden or referred one only by a safety officer
+        locked = status == "closed" or (status in PROTECTED and role != "safety_officer")
+        may = {a: not locked and is_allowed(role, a) for a in (*ACTION_TO_STATUS, "override_recommendation")}
+        note = st.text_input("Note", disabled=not any(may.values()))
         for col, (action, label, icon) in zip(st.columns(len(ACTIONS)), ACTIONS):
-            if col.button(label, icon=icon, width="stretch", type="primary" if action == "acknowledge" else "secondary"):
+            if col.button(label, icon=icon, width="stretch", disabled=not may[action],
+                          type="primary" if action == "acknowledge" else "secondary"):
                 try:
                     with svc.lock:
                         svc.queue.act(int(cid), role, action, actor=name, note=note)
                     st.session_state["done"] = "Recorded and written to the audit log."; st.rerun()
                 except AccessDenied as e:
                     st.error(f"Access denied: {e} (logged)")
-        with st.expander("Override the system's recommendation", icon=":material/gavel:"):
-            decision = st.selectbox("Override the recommendation with", ["continue monitoring", "inspect now", "replace now"])
-            reason = st.text_input("Reason (required)")
-            if st.button("Override"):
-                try:
-                    with svc.lock:
-                        svc.queue.override(int(cid), role, decision, reason, actor=name)
-                    st.session_state["done"] = "Override recorded with your reason."; st.rerun()
-                except (AccessDenied, ValueError) as e:
-                    st.error(str(e))
+        if status == "closed":
+            st.caption("This case is closed and is not changed.")
+        elif locked:
+            st.caption(f"Only a safety officer can change a case that is {in_words(status)}.")
+        elif not may["close_case"]:
+            st.caption("Only a safety officer can close a case or override the recommendation." if may["acknowledge"]
+                       else "Your role can read the cases but not act on them.")
+        if may["override_recommendation"]:
+            with st.expander("Override the system's recommendation", icon=":material/gavel:"):
+                decision = st.selectbox("Override the recommendation with",
+                                        ["continue monitoring", "inspect now", "replace now"])
+                reason = st.text_input("Reason (required)")
+                if st.button("Override"):
+                    try:
+                        with svc.lock:
+                            svc.queue.override(int(cid), role, decision, reason, actor=name)
+                        st.session_state["done"] = "Override recorded with your reason."; st.rerun()
+                    except (AccessDenied, ValueError) as e:
+                        st.error(str(e))
 
     outcome_card(svc)
     reset_card(svc)
     st.markdown("**Audit trail**  \nLatest entries, newest first.")
     st.dataframe(pd.DataFrame([{
         "Time": time.strftime("%d %b %H:%M:%S", time.localtime(r["ts"])), "Event": r["event"].replace("_", " "),
-        "Engine": r.get("engine_id"), "Case": r.get("case_id"), "User": r.get("actor", ""),
-        "Detail": (f"{THRESHOLDS[r['name']][0]}: {r['old']:g} to {r['new']:g}" if r["event"] == "threshold_changed"
-                   else r.get("action") or r.get("decision") or r.get("status") or r.get("name") or r.get("reason", "")),
+        "Engine": blank(r.get("engine_id")), "Case": blank(r.get("case_id")), "User": plain_text(r.get("actor", "")),
+        "Detail": plain_text(audit_detail(r)),
         "Model": r.get("model_version"), "Calibration": r.get("calibration_version")}
         for r in reversed(svc.audit.records[-8:])]), hide_index=True, width="stretch")
 
@@ -937,7 +1034,7 @@ def page_monitoring():
             colour, icon = SEVERITY.get(a.severity, SEVERITY["warning"])
             left, right = st.columns([1, 5], vertical_alignment="center")
             left.badge(a.severity.title(), icon=icon, color=colour)
-            right.markdown(f"**{a.name.replace('_', ' ').capitalize()}**: {a.detail}. Owner: {a.owner.replace('_', ' ')}.")
+            right.markdown(f"**{a.name.replace('_', ' ').capitalize()}**: {a.detail}. Owner: {in_words(a.owner)}.")
 
     st.markdown("**Monitored measures**")
     table = measures(m, mon.c, scores, coverage)
@@ -1021,7 +1118,7 @@ def require_login():
         if not users.users():
             st.info("No accounts yet. In a terminal run `python -m scripts.create_users`, then reload."); st.stop()
         with st.form("login"):
-            name = st.text_input("User name")
+            name = st.text_input("User name", max_chars=MAX_NAME)
             password = st.text_input("Password", type="password")
             ok = st.form_submit_button("Log in", type="primary", width="stretch")
         if ok:
@@ -1038,7 +1135,8 @@ def require_login():
 def header(name: str, role: str):
     with st.container(horizontal=True, vertical_alignment="center", horizontal_alignment="distribute"):
         st.markdown("### :material/flight: Turbofan Engine Health", width="content")
-        with st.popover(role.replace("_", " ").capitalize(), icon=":material/account_circle:", width="content"):
+        title = in_words(role)
+        with st.popover(title[0].upper() + title[1:], icon=":material/account_circle:", width="content"):
             st.markdown(f"Signed in as **{name}**")
             if st.button("Log out", icon=":material/logout:"):
                 del st.session_state["user"]; st.rerun()
@@ -1048,6 +1146,10 @@ def header(name: str, role: str):
 
 
 style()
+if not hold_runtime_folder():
+    st.error("Another copy of the app is using this folder (runtime/dashboard). Close it, then reload this page.",
+             icon=":material/lock:")
+    st.stop()
 _api_note = api_server()
 _name, _role = require_login()
 pages = [

@@ -93,7 +93,7 @@ class ReviewQueue:
         if row["status"] == "closed":
             why = "closed cases are not changed; a new one is opened if the problem is still there"
         elif row["status"] in PROTECTED and role != "safety_officer":
-            why = f"only a safety officer may change a case that is {row['status'].replace('_', ' ')}"
+            why = f"only a safety officer may change a case that is {row['status'].replace('referred_safety', 'referred to safety')}"
         else:
             return row
         if self.audit:
