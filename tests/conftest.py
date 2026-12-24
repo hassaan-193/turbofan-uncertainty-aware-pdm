@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from pdm.artifact import train_bundle          # noqa: E402
+from pdm.artifact import Bundle                # noqa: E402
 from pdm.data import label_test, label_train, load_fd001, raw_dir  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (raw_dir() / "train_FD001.txt").exists(), reason="FD001 not downloaded")
@@ -22,8 +22,9 @@ def data():
 
 
 @pytest.fixture(scope="session")
-def bundle(data):
-    return train_bundle(data[0], seed=0)
+def bundle():
+    """The committed model, so the tests check what a download actually runs and train nothing."""
+    return Bundle.load(ROOT / "models" / "pdm_bundle.joblib")
 
 
 def make_record(row, sensors, engine_id=None, ts=None):
