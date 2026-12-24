@@ -16,6 +16,8 @@ import numpy as np
 from .config import CFG
 
 REQUIRED_KEYS = ("engine_id", "cycle", "timestamp", "units", "schema_version", "sensors")
+MAX_CYCLE = 1_000_000       # no engine flies this many cycles: a larger number is a typing error
+MAX_TIMESTAMP = 1e11        # seconds (the year 5138): a larger number is in milliseconds, or garbage
 
 
 # --------------------------------------------------------------------------- schema -------------
@@ -32,9 +34,11 @@ def validate_record(rec: dict, channels: list[str]) -> list[str]:
         errs.append("unsupported_units")
     if isinstance(rec["engine_id"], bool) or not isinstance(rec["engine_id"], (int, np.integer)):
         errs.append("engine_id_not_int")
-    if isinstance(rec["cycle"], bool) or not isinstance(rec["cycle"], (int, np.integer)) or rec["cycle"] < 1:
+    cycle, ts = rec["cycle"], rec["timestamp"]
+    if isinstance(cycle, bool) or not isinstance(cycle, (int, np.integer)) or not 1 <= cycle <= MAX_CYCLE:
         errs.append("cycle_invalid")
-    if isinstance(rec["timestamp"], bool) or not isinstance(rec["timestamp"], (int, float, np.floating, np.integer)):
+    if (isinstance(ts, bool) or not isinstance(ts, (int, float, np.floating, np.integer))
+            or not abs(ts) < MAX_TIMESTAMP):                       # also false for nan and inf
         errs.append("timestamp_invalid")
     if not isinstance(rec["sensors"], dict):
         errs.append("sensors_not_object")
@@ -47,6 +51,9 @@ def validate_record(rec: dict, channels: list[str]) -> list[str]:
     unknown = set(rec["sensors"]) - set(channels)
     if unknown:
         errs.append("unknown_channels:" + ",".join(sorted(unknown)))
+    absent = set(channels) - set(rec["sensors"])                  # a sensor without a reading is sent as null
+    if absent:
+        errs.append("missing_channels:" + ",".join(sorted(absent)))
     return errs
 
 
@@ -227,7 +234,7 @@ class SensorMonitor:
                 faults.append(Fault("__timestamp__", "stale_timestamp", "warning", f"streak={st.ts_streak}"))
             else:
                 st.ts_streak = 0
-            st.last_ts = max(timestamp, st.last_ts) if st.last_ts is not None else timestamp
+            st.last_ts = timestamp      # compared with the record before: one wrong future time is not held for ever
         # severity escalation (persistence filter)
         chans = [f for f in faults if f.channel != "__timestamp__"]
         n_bad = len({f.channel for f in chans})
