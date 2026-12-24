@@ -43,12 +43,37 @@ def load_json(name: str):
     return json.loads((RES / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def make_record(row, sensors, ts=None):
+def make_record(row, sensors, ts=None, settings=False):
+    """settings: also send the operating settings (a model of several operating conditions needs them)."""
     if ts is None:
         ts = row["ts"] if "ts" in row else row["cycle"] * 3600
-    return {"engine_id": int(row["engine_id"]), "cycle": int(row["cycle"]),
-            "timestamp": float(ts), "units": "cmapss_native",
-            "schema_version": "cmapss-v1", "sensors": {s: (None if np.isnan(row[s]) else float(row[s])) for s in sensors}}
+    rec = {"engine_id": int(row["engine_id"]), "cycle": int(row["cycle"]),
+           "timestamp": float(ts), "units": "cmapss_native",
+           "schema_version": "cmapss-v1", "sensors": {s: (None if np.isnan(row[s]) else float(row[s])) for s in sensors}}
+    if settings:
+        rec.update({k: float(row[k]) for k in ("op1", "op2", "op3")})
+    return rec
+
+
+def load_bundle(name: str = "FD001"):
+    """The seed-0 bundle the service loads for one engine set."""
+    from pdm.artifact import Bundle
+    return Bundle.load(ROOT / "models" / ("pdm_bundle.joblib" if name == "FD001" else f"pdm_bundle_{name.lower()}.joblib"))
+
+
+def monitor_config(b):
+    """The sensor rules the service applies with this bundle: the configured ones, with the bundle's own thresholds."""
+    from types import SimpleNamespace
+    from pdm.config import CFG
+    return SimpleNamespace(**{**vars(CFG.sensor_monitor), **(b.meta.get("sensor_monitor") or {})})
+
+
+def monitor_inputs(b, df):
+    """Per record of an engine frame: (readings on the model's scale, readings as received), as SensorMonitor.check
+    takes them (values and raw=; NaN = no reading)."""
+    cols = list(b.sensors)
+    return [(dict(zip(cols, v)), dict(zip(cols, r))) for v, r in
+            zip(b.convert(df)[cols].to_numpy(float).tolist(), df[cols].to_numpy(float).tolist())]
 
 
 _BUNDLES: dict = {}
@@ -60,9 +85,9 @@ def _train(train_df, seed: int, kind: str):
     cache = os.environ.get("PDM_BUNDLE_CACHE")
     path = Path(cache) / f"bundle-{seed}-{kind}.joblib" if cache else None
     if path and path.exists():
-        from pdm.artifact import freeze_gate
+        from pdm.artifact import Bundle, freeze_gate
         from pdm.config import CFG
-        b = joblib.load(path)          # gate thresholds always follow the current config
+        b = Bundle.load(path)          # gate thresholds always follow the current config
         b.width_max, b.risk_lb, b.risk_persist = freeze_gate(b.model), float(CFG.gate.risk_lower_bound), int(CFG.gate.risk_persistence)
         return b
     b = train_bundle(train_df, seed=seed, kind=kind, compare=(kind == "full"))
