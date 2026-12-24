@@ -279,7 +279,7 @@ class PdmService:
     def reset_engine(self, role: str, engine_id: int, reason: str, actor: str = "user"):
         """Forget one engine's history and sensor state, so that it is fed again from its first cycle: after a wrong
         record was accepted, or when an engine number starts a new life. Review cases and the audit log are kept."""
-        ok = role in RESET_ROLES
+        ok = role in RESET_ROLES or role == "system"      # the app itself, after a model update; no account has it
         self.audit.log("access_granted" if ok else "access_denied", role=role, action="reset_engine", actor=actor,
                        target=f"engine:{engine_id}")
         if not ok:

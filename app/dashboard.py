@@ -260,7 +260,7 @@ def fleet_service():
         for e in ids:
             d = svc.decisions.get((e, svc.last_cycle.get(e)))
             if d and e not in reset and (d.model_version, d.calibration_version) != loaded:
-                svc.reset_engine("safety_officer", e, "model or calibration changed: fed again", actor=SYSTEM)
+                svc.reset_engine("system", e, "model or calibration changed: fed again", actor=SYSTEM)
     for e in ids:
         if e in svc.last_cycle or e in reset:
             continue
