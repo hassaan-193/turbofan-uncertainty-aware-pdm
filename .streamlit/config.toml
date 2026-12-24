@@ -2,6 +2,13 @@
 [client]
 toolbarMode = "minimal"
 
+# no usage statistics and no e-mail prompt on the first run
+[browser]
+gatherUsageStats = false
+
+[server]
+showEmailPrompt = false
+
 [theme]
 primaryColor = "#257de0"
 font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
