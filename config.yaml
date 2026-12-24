@@ -11,11 +11,8 @@ data:
   rul_cap: 125            # piece-wise linear RUL target (standard C-MAPSS practice)
   sensors: [s2, s3, s4, s7, s8, s9, s11, s12, s13, s14, s15, s17, s20, s21]  # 14 non-constant FD001 sensors
 
-split:                    # per seed, engine-level (no window crosses a partition)
+split:                    # per seed, engine-level 60 / 20 / 20 % fit, calibration, hold-out (data.split_sizes)
   seeds: [0, 1, 2, 3, 4]
-  n_train: 60
-  n_calib: 20
-  n_holdout: 20           # full run-to-failure engines for the maintenance-outcome simulation
 
 model:
   alpha: 0.10             # nominal 90 % intervals
