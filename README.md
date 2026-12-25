@@ -252,5 +252,5 @@ provider, backup or maintenance-system integration; no certification evidence.
 
 ## Version
 
-Code and results: commit `85345a8a68f8fde77eac1ce9e20dfb368d6359c4` (the commit after it only adds this line).
+Code and results: commit `3e4b48adc3a76560de27081956cd39a45863bac4` (the commit after it only adds this line).
 Release tag and final commit ID: see the report appendix.
