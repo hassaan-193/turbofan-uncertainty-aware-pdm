@@ -67,7 +67,8 @@ def _over_http(b, recs):
         server = make_server(svc, users, port=0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f"http://127.0.0.1:{server.server_address[1]}/ingest"
-        head = {"Authorization": "Basic " + base64.b64encode(f"feed:{password}".encode()).decode()}
+        head = {"Content-Type": "application/json",
+                "Authorization": "Basic " + base64.b64encode(f"feed:{password}".encode()).decode()}
         ms = []
         for r in recs:
             t0 = time.perf_counter()
@@ -256,7 +257,7 @@ def run_e7(train, test):
             svc.connector.up = not (100 <= k < 160)
             svc.ingest(make_record(r, SENSORS))
             k += 1
-            if k % 100 == 0:
+            if k % 20 == 0:                              # often enough to show the outage of records 100-160
                 m, al = om.operations(svc, svc.last_cycle)
                 trace.append({"records": k, "fallback_rate": round(m["fallback_rate"], 3), "outbox": m["outbox_backlog"],
                               "availability": round(m["availability"], 3), "alerts": [(a.name, a.severity, a.owner) for a in al]})

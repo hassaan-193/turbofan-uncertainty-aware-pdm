@@ -1,0 +1,2840 @@
+{
+  "protocol": "docs/protocol.md",
+  "smoke": false,
+  "git_commit": "b00d83d",
+  "seconds": 3258,
+  "cpus": 8,
+  "model_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "design": {
+    "sizes_sd": {
+      "spike": [
+        3.6,
+        9.0
+      ],
+      "bias": [
+        1.8,
+        3.6
+      ],
+      "critical_bias": [
+        2.25,
+        3.6
+      ]
+    },
+    "noise_to_sd": 0.45,
+    "rul_bands": [
+      [
+        0,
+        30
+      ],
+      [
+        30,
+        60
+      ],
+      [
+        60,
+        100
+      ],
+      [
+        100,
+        125
+      ]
+    ],
+    "repeats": 3,
+    "critical_repeats": 2,
+    "critical_durations": {
+      "critical_channel_loss": 15,
+      "multi_dropout": 15,
+      "multi_stuck": 15,
+      "critical_bias": 30
+    },
+    "min_onset": 25,
+    "seed": 10,
+    "data": "hold-out engines of train_* (each seed's bundle)"
+  },
+  "criteria": [
+    {
+      "set": "FD001",
+      "criterion": "clean records flagged",
+      "required": "<= 5 %",
+      "measured": "0.40%",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "clean fallback rate",
+      "required": "<= 1 %",
+      "measured": "0.15%",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "fault episode recall, all eight types",
+      "required": ">= 95 %",
+      "measured": "98.71% (2369/2400)",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "fallback on every critical fault after the earliest detectable cycle",
+      "required": "every record",
+      "measured": "7400/7400 records, 600/600 faults complete",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "unknown condition: unseen_operating_condition",
+      "required": "every record",
+      "measured": "20749/20749",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
+      "required": "none",
+      "measured": "0/65480",
+      "pass": true
+    },
+    {
+      "set": "FD001",
+      "criterion": "95th percentile latency",
+      "required": "<= 500 ms",
+      "measured": "10 ms",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "clean records flagged",
+      "required": "<= 5 %",
+      "measured": "5.46%",
+      "pass": false
+    },
+    {
+      "set": "FD002",
+      "criterion": "clean fallback rate",
+      "required": "<= 1 %",
+      "measured": "0.16%",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "fault episode recall, all eight types",
+      "required": ">= 95 %",
+      "measured": "96.06% (5994/6240)",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "fallback on every critical fault after the earliest detectable cycle",
+      "required": "every record",
+      "measured": "19240/19240 records, 1560/1560 faults complete",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "unknown condition: unseen_operating_condition",
+      "required": "every record",
+      "measured": "53483/53483",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
+      "required": "none",
+      "measured": "0/169955",
+      "pass": true
+    },
+    {
+      "set": "FD002",
+      "criterion": "95th percentile latency",
+      "required": "<= 500 ms",
+      "measured": "9 ms",
+      "pass": true
+    },
+    {
+      "set": "FD003",
+      "criterion": "clean records flagged",
+      "required": "<= 5 %",
+      "measured": "5.46%",
+      "pass": false
+    },
+    {
+      "set": "FD003",
+      "criterion": "clean fallback rate",
+      "required": "<= 1 %",
+      "measured": "4.25%",
+      "pass": false
+    },
+    {
+      "set": "FD003",
+      "criterion": "fault episode recall, all eight types",
+      "required": ">= 95 %",
+      "measured": "99.13% (2379/2400)",
+      "pass": true
+    },
+    {
+      "set": "FD003",
+      "criterion": "fallback on every critical fault after the earliest detectable cycle",
+      "required": "every record",
+      "measured": "7400/7400 records, 600/600 faults complete",
+      "pass": true
+    },
+    {
+      "set": "FD003",
+      "criterion": "unknown condition: unseen_operating_condition",
+      "required": "every record",
+      "measured": "25917/25917",
+      "pass": true
+    },
+    {
+      "set": "FD003",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
+      "required": "none",
+      "measured": "0/82980",
+      "pass": true
+    },
+    {
+      "set": "FD003",
+      "criterion": "95th percentile latency",
+      "required": "<= 500 ms",
+      "measured": "10 ms",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "clean records flagged",
+      "required": "<= 5 %",
+      "measured": "4.69%",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "clean fallback rate",
+      "required": "<= 1 %",
+      "measured": "1.13%",
+      "pass": false
+    },
+    {
+      "set": "FD004",
+      "criterion": "fault episode recall, all eight types",
+      "required": ">= 95 %",
+      "measured": "98.90% (5934/6000)",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "fallback on every critical fault after the earliest detectable cycle",
+      "required": "every record",
+      "measured": "18500/18500 records, 1500/1500 faults complete",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "unknown condition: unseen_operating_condition",
+      "required": "every record",
+      "measured": "62307/62307",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
+      "required": "none",
+      "measured": "0/206070",
+      "pass": true
+    },
+    {
+      "set": "FD004",
+      "criterion": "95th percentile latency",
+      "required": "<= 500 ms",
+      "measured": "7 ms",
+      "pass": true
+    }
+  ],
+  "all_criteria_pass": false,
+  "per_seed": {
+    "FD001": {
+      "flagged_share": [
+        0.001826245760500913,
+        0.0037780401416765055,
+        0.006142215922513584,
+        0.0035443037974683543,
+        0.004668741662961316
+      ],
+      "fallback_share": [
+        0.0,
+        0.0004722550177095632,
+        0.0004724781478856603,
+        0.0007594936708860759,
+        0.006002667852378835
+      ],
+      "recall": [
+        0.9958333333333333,
+        0.9875,
+        0.9854166666666667,
+        0.98125,
+        0.9854166666666667
+      ]
+    },
+    "FD002": {
+      "flagged_share": [
+        0.04114318595952815,
+        0.046498754497647385,
+        0.05859741233827114,
+        0.05230627306273063,
+        0.07440948557557651
+      ],
+      "fallback_share": [
+        0.0014385729356478374,
+        0.0016606698034874066,
+        0.002156384774048378,
+        0.0015682656826568266,
+        0.0011203435720287555
+      ],
+      "recall": [
+        0.9599358974358975,
+        0.9647435897435898,
+        0.9591346153846154,
+        0.9567307692307693,
+        0.9623397435897436
+      ]
+    },
+    "FD003": {
+      "flagged_share": [
+        0.0479315831344471,
+        0.03642797668609492,
+        0.04941539819104346,
+        0.07505698469553891,
+        0.06414048059149723
+      ],
+      "fallback_share": [
+        0.04136833731105807,
+        0.01935886761032473,
+        0.04081182439885286,
+        0.05389124063822859,
+        0.05730129390018484
+      ],
+      "recall": [
+        0.9916666666666667,
+        0.9916666666666667,
+        0.9854166666666667,
+        0.9958333333333333,
+        0.9916666666666667
+      ]
+    },
+    "FD004": {
+      "flagged_share": [
+        0.046754348748408996,
+        0.04503792667509482,
+        0.058261624694087,
+        0.04099227328182188,
+        0.04339739615623062
+      ],
+      "fallback_share": [
+        0.016037335596096734,
+        0.010745891276864728,
+        0.017841635746427727,
+        0.007157381049206994,
+        0.0049597024178549285
+      ],
+      "recall": [
+        0.985,
+        0.9866666666666667,
+        0.9933333333333333,
+        0.9891666666666666,
+        0.9908333333333333
+      ]
+    }
+  },
+  "sets": {
+    "FD001": {
+      "engines": 20,
+      "records": 3833,
+      "shortest_engine": 128,
+      "sensor_thresholds": {
+        "spike_z": 5.0,
+        "stuck_k": 8,
+        "bias_z": 2.0
+      },
+      "threshold_choice": null,
+      "critical_channels": [
+        "s14",
+        "s11",
+        "s15",
+        "s4",
+        "s13"
+      ],
+      "episodes": {
+        "all_types": {
+          "episodes": 480,
+          "detected": 478,
+          "recall": 0.9958333333333333,
+          "median_delay": 0.0
+        },
+        "six_fd001_types": {
+          "episodes": 360,
+          "detected": 360,
+          "recall": 1.0,
+          "median_delay": 0.0
+        },
+        "by_type": {
+          "missing": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stuck": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 6.0
+          },
+          "spike": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "range": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "bias": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stale": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "ramp": {
+            "episodes": 60,
+            "detected": 59,
+            "recall": 0.9833333333333333,
+            "median_delay": 15.0
+          },
+          "intermittent": {
+            "episodes": 60,
+            "detected": 59,
+            "recall": 0.9833333333333333,
+            "median_delay": 0.0
+          }
+        },
+        "by_band": {
+          "0-30": {
+            "episodes": 97,
+            "detected": 97,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "30-60": {
+            "episodes": 143,
+            "detected": 143,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "60-100": {
+            "episodes": 120,
+            "detected": 120,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "100-125": {
+            "episodes": 120,
+            "detected": 118,
+            "recall": 0.9833333333333333,
+            "median_delay": 0.0
+          }
+        },
+        "by_type_and_band": {
+          "missing": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stuck": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            }
+          },
+          "spike": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "range": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "bias": {
+            "0-30": {
+              "episodes": 9,
+              "detected": 9,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 21,
+              "detected": 21,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 1.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 1.0
+            }
+          },
+          "stale": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "ramp": {
+            "0-30": {
+              "episodes": 6,
+              "detected": 6,
+              "recall": 1.0,
+              "median_delay": 16.5
+            },
+            "30-60": {
+              "episodes": 24,
+              "detected": 24,
+              "recall": 1.0,
+              "median_delay": 15.5
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 15.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 14,
+              "recall": 0.9333333333333333,
+              "median_delay": 12.0
+            }
+          },
+          "intermittent": {
+            "0-30": {
+              "episodes": 7,
+              "detected": 7,
+              "recall": 1.0,
+              "median_delay": 1.0
+            },
+            "30-60": {
+              "episodes": 23,
+              "detected": 23,
+              "recall": 1.0,
+              "median_delay": 1.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 14,
+              "recall": 0.9333333333333333,
+              "median_delay": 0.0
+            }
+          }
+        }
+      },
+      "clean": {
+        "records": 3833,
+        "flagged_share": 0.001826245760500913,
+        "fallback_share": 0.0,
+        "review_share": 0.30237411948865117,
+        "by_band": {
+          "0-30": {
+            "records": 600,
+            "flagged_share": 0.0016666666666666668,
+            "fallback_share": 0.0,
+            "review_share": 0.985
+          },
+          "30-60": {
+            "records": 600,
+            "flagged_share": 0.005,
+            "fallback_share": 0.0,
+            "review_share": 0.4666666666666667
+          },
+          "60-100": {
+            "records": 800,
+            "flagged_share": 0.0,
+            "fallback_share": 0.0,
+            "review_share": 0.20875
+          },
+          "100-125": {
+            "records": 520,
+            "flagged_share": 0.0,
+            "fallback_share": 0.0,
+            "review_share": 0.13076923076923078
+          },
+          ">125": {
+            "records": 1313,
+            "flagged_share": 0.002284843869002285,
+            "fallback_share": 0.0,
+            "review_share": 0.04036557501904037
+          }
+        },
+        "fallback_reasons": {},
+        "engines_with_fallback": 0
+      },
+      "critical_faults": {
+        "faults": 120,
+        "faults_fully_covered": 120,
+        "faults_already_in_fallback_at_onset": 0,
+        "records_after_detectable": 1480,
+        "fallback_after_detectable": 1480,
+        "fallback_share_after_detectable": 1.0,
+        "fallback_share_from_onset": 0.8255555555555556,
+        "numeric_rul_after_detectable": 0,
+        "by_kind": {
+          "critical_channel_loss": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 520,
+            "fallback_after_detectable": 520,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.8666666666666667,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_dropout": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 600,
+            "fallback_after_detectable": 600,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 1.0,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_stuck": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 360,
+            "fallback_after_detectable": 360,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.61,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.6066666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.62,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.6066666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.6066666666666667,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          }
+        },
+        "missed": []
+      },
+      "slow_bias": {
+        "faults": 40,
+        "detected": 40,
+        "already_in_fallback_at_onset": 0,
+        "median_delay": 2.0,
+        "fallback_share_from_onset": 0.9191666666666667,
+        "by_band": {
+          "0-30": {
+            "faults": 10,
+            "detected": 10
+          },
+          "30-60": {
+            "faults": 10,
+            "detected": 10
+          },
+          "60-100": {
+            "faults": 10,
+            "detected": 10
+          },
+          "100-125": {
+            "faults": 10,
+            "detected": 10
+          }
+        }
+      },
+      "unseen_condition": {
+        "moved_records": 3833,
+        "moved_flagged": 3833,
+        "clean_records": 3833,
+        "test_records": 13096,
+        "test_flagged_unseen": 0,
+        "clean_flagged_unseen": 0
+      },
+      "latency_ms": {
+        "records": 6833,
+        "p50": 5.572400012169965,
+        "p95": 10.32017999968957,
+        "max": 70.96090000413824,
+        "model_timeouts": 0
+      },
+      "seconds": {
+        "fault episodes": 15.9,
+        "clean replay": 30.2,
+        "critical faults": 37.0,
+        "moved settings": 3.0,
+        "total": 86.6
+      }
+    },
+    "FD002": {
+      "engines": 52,
+      "records": 10427,
+      "shortest_engine": 133,
+      "sensor_thresholds": {
+        "spike_z": 5.0,
+        "stuck_k": 8,
+        "bias_z": 2.0
+      },
+      "threshold_choice": {
+        "rule": "smallest value on the grid flagging at most 0.5% of clean calibration records",
+        "calibration_engines": 52,
+        "calibration_records": 10492,
+        "clean_flag_share_by_value": {
+          "spike_z": {
+            "4.0": null,
+            "5.0": null,
+            "6.0": null,
+            "7.0": null,
+            "8.0": null
+          },
+          "stuck_k": {
+            "3": null,
+            "4": null,
+            "5": null,
+            "6": null,
+            "8": null,
+            "10": null
+          },
+          "bias_z": {
+            "1.5": null,
+            "2.0": null,
+            "2.5": null,
+            "3.0": null,
+            "3.5": null
+          }
+        },
+        "chosen_by_rule": {},
+        "no_value_passed": [
+          "spike_z",
+          "stuck_k",
+          "bias_z"
+        ],
+        "clean_flag_share_with_thresholds_used": 0.04422417079679756,
+        "flags_with_thresholds_used": {
+          "s8:spike": 313,
+          "s13:spike": 302,
+          "s13:bias": 39,
+          "s8:bias": 8,
+          "s3:bias": 8,
+          "s4:bias": 7,
+          "s14:bias": 2,
+          "s11:bias": 1
+        },
+        "clean_flag_share_with_loosest_values": 0.008673274876096072,
+        "flags_with_loosest_values": {
+          "s8:spike": 71,
+          "s13:spike": 68
+        }
+      },
+      "critical_channels": [
+        "s11",
+        "s4",
+        "s15",
+        "s14",
+        "s17"
+      ],
+      "episodes": {
+        "all_types": {
+          "episodes": 1248,
+          "detected": 1198,
+          "recall": 0.9599358974358975,
+          "median_delay": 0.0
+        },
+        "six_fd001_types": {
+          "episodes": 936,
+          "detected": 926,
+          "recall": 0.9893162393162394,
+          "median_delay": 0.0
+        },
+        "by_type": {
+          "missing": {
+            "episodes": 156,
+            "detected": 156,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stuck": {
+            "episodes": 156,
+            "detected": 156,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "spike": {
+            "episodes": 156,
+            "detected": 146,
+            "recall": 0.9358974358974359,
+            "median_delay": 0.0
+          },
+          "range": {
+            "episodes": 156,
+            "detected": 156,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "bias": {
+            "episodes": 156,
+            "detected": 156,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stale": {
+            "episodes": 156,
+            "detected": 156,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "ramp": {
+            "episodes": 156,
+            "detected": 141,
+            "recall": 0.9038461538461539,
+            "median_delay": 17.0
+          },
+          "intermittent": {
+            "episodes": 156,
+            "detected": 131,
+            "recall": 0.8397435897435898,
+            "median_delay": 0.0
+          }
+        },
+        "by_band": {
+          "0-30": {
+            "episodes": 253,
+            "detected": 239,
+            "recall": 0.9446640316205533,
+            "median_delay": 0.0
+          },
+          "30-60": {
+            "episodes": 371,
+            "detected": 361,
+            "recall": 0.9730458221024259,
+            "median_delay": 0.0
+          },
+          "60-100": {
+            "episodes": 312,
+            "detected": 300,
+            "recall": 0.9615384615384616,
+            "median_delay": 0.0
+          },
+          "100-125": {
+            "episodes": 312,
+            "detected": 298,
+            "recall": 0.9551282051282052,
+            "median_delay": 0.0
+          }
+        },
+        "by_type_and_band": {
+          "missing": {
+            "0-30": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stuck": {
+            "0-30": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "spike": {
+            "0-30": {
+              "episodes": 39,
+              "detected": 34,
+              "recall": 0.8717948717948718,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 35,
+              "recall": 0.8974358974358975,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 38,
+              "recall": 0.9743589743589743,
+              "median_delay": 0.0
+            }
+          },
+          "range": {
+            "0-30": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "bias": {
+            "0-30": {
+              "episodes": 22,
+              "detected": 22,
+              "recall": 1.0,
+              "median_delay": 1.0
+            },
+            "30-60": {
+              "episodes": 56,
+              "detected": 56,
+              "recall": 1.0,
+              "median_delay": 0.5
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 1.0
+            }
+          },
+          "stale": {
+            "0-30": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 39,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "ramp": {
+            "0-30": {
+              "episodes": 20,
+              "detected": 15,
+              "recall": 0.75,
+              "median_delay": 14.0
+            },
+            "30-60": {
+              "episodes": 58,
+              "detected": 55,
+              "recall": 0.9482758620689655,
+              "median_delay": 19.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 37,
+              "recall": 0.9487179487179487,
+              "median_delay": 18.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 34,
+              "recall": 0.8717948717948718,
+              "median_delay": 16.0
+            }
+          },
+          "intermittent": {
+            "0-30": {
+              "episodes": 16,
+              "detected": 12,
+              "recall": 0.75,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 62,
+              "detected": 55,
+              "recall": 0.8870967741935484,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 39,
+              "detected": 33,
+              "recall": 0.8461538461538461,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 39,
+              "detected": 31,
+              "recall": 0.7948717948717948,
+              "median_delay": 0.0
+            }
+          }
+        }
+      },
+      "clean": {
+        "records": 10427,
+        "flagged_share": 0.04114318595952815,
+        "fallback_share": 0.0014385729356478374,
+        "review_share": 0.315718806943512,
+        "by_band": {
+          "0-30": {
+            "records": 1560,
+            "flagged_share": 0.17115384615384616,
+            "fallback_share": 0.007692307692307693,
+            "review_share": 0.9615384615384616
+          },
+          "30-60": {
+            "records": 1560,
+            "flagged_share": 0.03076923076923077,
+            "fallback_share": 0.0,
+            "review_share": 0.40897435897435896
+          },
+          "60-100": {
+            "records": 2080,
+            "flagged_share": 0.020673076923076922,
+            "fallback_share": 0.0,
+            "review_share": 0.3384615384615385
+          },
+          "100-125": {
+            "records": 1352,
+            "flagged_share": 0.014792899408284023,
+            "fallback_share": 0.0022189349112426036,
+            "review_share": 0.22041420118343194
+          },
+          ">125": {
+            "records": 3875,
+            "flagged_share": 0.013161290322580645,
+            "fallback_share": 0.0,
+            "review_share": 0.0392258064516129
+          }
+        },
+        "fallback_reasons": {
+          "critical_channel_biased:s14": 7,
+          "recovering_after_fault": 4,
+          "critical_channel_biased:s15": 2,
+          "multi_channel_fault:3": 1,
+          "critical_channel_biased:s17": 1
+        },
+        "engines_with_fallback": 5
+      },
+      "critical_faults": {
+        "faults": 312,
+        "faults_fully_covered": 312,
+        "faults_already_in_fallback_at_onset": 0,
+        "records_after_detectable": 3848,
+        "fallback_after_detectable": 3848,
+        "fallback_share_after_detectable": 1.0,
+        "fallback_share_from_onset": 0.9346153846153846,
+        "numeric_rul_after_detectable": 0,
+        "by_kind": {
+          "critical_channel_loss": {
+            "faults": 104,
+            "faults_fully_covered": 104,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 1352,
+            "fallback_after_detectable": 1352,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.8698717948717949,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 338,
+                "fallback_after_detectable": 338,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8743589743589744,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 338,
+                "fallback_after_detectable": 338,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8717948717948718,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 338,
+                "fallback_after_detectable": 338,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 338,
+                "fallback_after_detectable": 338,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_dropout": {
+            "faults": 104,
+            "faults_fully_covered": 104,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 1560,
+            "fallback_after_detectable": 1560,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 1.0,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 390,
+                "fallback_after_detectable": 390,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 390,
+                "fallback_after_detectable": 390,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 390,
+                "fallback_after_detectable": 390,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 390,
+                "fallback_after_detectable": 390,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_stuck": {
+            "faults": 104,
+            "faults_fully_covered": 104,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 936,
+            "fallback_after_detectable": 936,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.933974358974359,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 234,
+                "fallback_after_detectable": 234,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.9102564102564102,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 234,
+                "fallback_after_detectable": 234,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.941025641025641,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 234,
+                "fallback_after_detectable": 234,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.9564102564102565,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 26,
+                "faults_fully_covered": 26,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 234,
+                "fallback_after_detectable": 234,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.9282051282051282,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          }
+        },
+        "missed": []
+      },
+      "slow_bias": {
+        "faults": 104,
+        "detected": 104,
+        "already_in_fallback_at_onset": 0,
+        "median_delay": 2.0,
+        "fallback_share_from_onset": 0.8990384615384616,
+        "by_band": {
+          "0-30": {
+            "faults": 26,
+            "detected": 26
+          },
+          "30-60": {
+            "faults": 26,
+            "detected": 26
+          },
+          "60-100": {
+            "faults": 26,
+            "detected": 26
+          },
+          "100-125": {
+            "faults": 26,
+            "detected": 26
+          }
+        }
+      },
+      "unseen_condition": {
+        "moved_records": 10427,
+        "moved_flagged": 10427,
+        "clean_records": 10427,
+        "test_records": 33991,
+        "test_flagged_unseen": 0,
+        "clean_flagged_unseen": 0
+      },
+      "latency_ms": {
+        "records": 18227,
+        "p50": 5.462200002511963,
+        "p95": 9.09556999540655,
+        "max": 35.445900008198805,
+        "model_timeouts": 0
+      },
+      "seconds": {
+        "fault episodes": 40.5,
+        "clean replay": 75.1,
+        "critical faults": 121.7,
+        "moved settings": 6.9,
+        "total": 244.8
+      }
+    },
+    "FD003": {
+      "engines": 20,
+      "records": 5028,
+      "shortest_engine": 147,
+      "sensor_thresholds": {
+        "spike_z": 5.0,
+        "stuck_k": 8,
+        "bias_z": 2.0
+      },
+      "threshold_choice": {
+        "rule": "smallest value on the grid flagging at most 0.5% of clean calibration records",
+        "calibration_engines": 20,
+        "calibration_records": 4711,
+        "clean_flag_share_by_value": {
+          "spike_z": {
+            "4.0": null,
+            "5.0": null,
+            "6.0": null,
+            "7.0": null,
+            "8.0": null
+          },
+          "stuck_k": {
+            "3": null,
+            "4": null,
+            "5": null,
+            "6": null,
+            "8": null,
+            "10": null
+          },
+          "bias_z": {
+            "1.5": null,
+            "2.0": null,
+            "2.5": null,
+            "3.0": null,
+            "3.5": null
+          }
+        },
+        "chosen_by_rule": {},
+        "no_value_passed": [
+          "spike_z",
+          "stuck_k",
+          "bias_z"
+        ],
+        "clean_flag_share_with_thresholds_used": 0.02441095308851624,
+        "flags_with_thresholds_used": {
+          "s13:spike": 57,
+          "s8:spike": 52,
+          "s14:bias": 44,
+          "s9:bias": 27,
+          "s12:spike": 13,
+          "s7:spike": 6,
+          "s14:spike": 3,
+          "s8:bias": 2
+        },
+        "clean_flag_share_with_loosest_values": 0.00764168966249204,
+        "flags_with_loosest_values": {
+          "s13:spike": 34,
+          "s8:spike": 32,
+          "s14:range": 1,
+          "s9:range": 1
+        }
+      },
+      "critical_channels": [
+        "s4",
+        "s11",
+        "s14",
+        "s3",
+        "s17"
+      ],
+      "episodes": {
+        "all_types": {
+          "episodes": 480,
+          "detected": 476,
+          "recall": 0.9916666666666667,
+          "median_delay": 0.0
+        },
+        "six_fd001_types": {
+          "episodes": 360,
+          "detected": 359,
+          "recall": 0.9972222222222222,
+          "median_delay": 0.0
+        },
+        "by_type": {
+          "missing": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stuck": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 6.0
+          },
+          "spike": {
+            "episodes": 60,
+            "detected": 59,
+            "recall": 0.9833333333333333,
+            "median_delay": 0.0
+          },
+          "range": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "bias": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stale": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "ramp": {
+            "episodes": 60,
+            "detected": 57,
+            "recall": 0.95,
+            "median_delay": 13.0
+          },
+          "intermittent": {
+            "episodes": 60,
+            "detected": 60,
+            "recall": 1.0,
+            "median_delay": 0.0
+          }
+        },
+        "by_band": {
+          "0-30": {
+            "episodes": 100,
+            "detected": 99,
+            "recall": 0.99,
+            "median_delay": 0.0
+          },
+          "30-60": {
+            "episodes": 140,
+            "detected": 139,
+            "recall": 0.9928571428571429,
+            "median_delay": 0.0
+          },
+          "60-100": {
+            "episodes": 120,
+            "detected": 119,
+            "recall": 0.9916666666666667,
+            "median_delay": 0.0
+          },
+          "100-125": {
+            "episodes": 120,
+            "detected": 119,
+            "recall": 0.9916666666666667,
+            "median_delay": 0.0
+          }
+        },
+        "by_type_and_band": {
+          "missing": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stuck": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 6.0
+            }
+          },
+          "spike": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 14,
+              "recall": 0.9333333333333333,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "range": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "bias": {
+            "0-30": {
+              "episodes": 10,
+              "detected": 10,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 20,
+              "detected": 20,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stale": {
+            "0-30": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "ramp": {
+            "0-30": {
+              "episodes": 6,
+              "detected": 6,
+              "recall": 1.0,
+              "median_delay": 14.0
+            },
+            "30-60": {
+              "episodes": 24,
+              "detected": 23,
+              "recall": 0.9583333333333334,
+              "median_delay": 13.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 14,
+              "recall": 0.9333333333333333,
+              "median_delay": 13.5
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 14,
+              "recall": 0.9333333333333333,
+              "median_delay": 13.0
+            }
+          },
+          "intermittent": {
+            "0-30": {
+              "episodes": 9,
+              "detected": 9,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 21,
+              "detected": 21,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 15,
+              "detected": 15,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          }
+        }
+      },
+      "clean": {
+        "records": 5028,
+        "flagged_share": 0.0479315831344471,
+        "fallback_share": 0.04136833731105807,
+        "review_share": 0.2732696897374702,
+        "by_band": {
+          "0-30": {
+            "records": 600,
+            "flagged_share": 0.11833333333333333,
+            "fallback_share": 0.10166666666666667,
+            "review_share": 0.895
+          },
+          "30-60": {
+            "records": 600,
+            "flagged_share": 0.008333333333333333,
+            "fallback_share": 0.018333333333333333,
+            "review_share": 0.5116666666666667
+          },
+          "60-100": {
+            "records": 800,
+            "flagged_share": 0.00125,
+            "fallback_share": 0.00375,
+            "review_share": 0.35375
+          },
+          "100-125": {
+            "records": 520,
+            "flagged_share": 0.007692307692307693,
+            "fallback_share": 0.013461538461538462,
+            "review_share": 0.1326923076923077
+          },
+          ">125": {
+            "records": 2508,
+            "flagged_share": 0.06379585326953748,
+            "fallback_share": 0.050239234449760764,
+            "review_share": 0.07097288676236045
+          }
+        },
+        "fallback_reasons": {
+          "recovering_after_fault": 111,
+          "critical_channel_biased:s14": 56,
+          "critical_channel_biased:s17": 17,
+          "multi_channel_fault:3": 16,
+          "critical_channel_stuck:s17": 7,
+          "fault_fraction_exceeded": 6,
+          "multi_channel_fault:4": 6,
+          "critical_channel_lost:s17": 1
+        },
+        "engines_with_fallback": 9
+      },
+      "critical_faults": {
+        "faults": 120,
+        "faults_fully_covered": 120,
+        "faults_already_in_fallback_at_onset": 2,
+        "records_after_detectable": 1480,
+        "fallback_after_detectable": 1480,
+        "fallback_share_after_detectable": 1.0,
+        "fallback_share_from_onset": 0.8355555555555556,
+        "numeric_rul_after_detectable": 0,
+        "by_kind": {
+          "critical_channel_loss": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 1,
+            "records_after_detectable": 520,
+            "fallback_after_detectable": 520,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.8783333333333333,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8733333333333333,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 1,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8933333333333333,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 130,
+                "fallback_after_detectable": 130,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.88,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_dropout": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 0,
+            "records_after_detectable": 600,
+            "fallback_after_detectable": 600,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 1.0,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 150,
+                "fallback_after_detectable": 150,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_stuck": {
+            "faults": 40,
+            "faults_fully_covered": 40,
+            "faults_already_in_fallback_at_onset": 1,
+            "records_after_detectable": 360,
+            "fallback_after_detectable": 360,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.6283333333333333,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 1,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.66,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.64,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.6,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 10,
+                "faults_fully_covered": 10,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 90,
+                "fallback_after_detectable": 90,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.6133333333333333,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          }
+        },
+        "missed": []
+      },
+      "slow_bias": {
+        "faults": 40,
+        "detected": 40,
+        "already_in_fallback_at_onset": 0,
+        "median_delay": 2.0,
+        "fallback_share_from_onset": 0.9041666666666667,
+        "by_band": {
+          "0-30": {
+            "faults": 10,
+            "detected": 10
+          },
+          "30-60": {
+            "faults": 10,
+            "detected": 10
+          },
+          "60-100": {
+            "faults": 10,
+            "detected": 10
+          },
+          "100-125": {
+            "faults": 10,
+            "detected": 10
+          }
+        }
+      },
+      "unseen_condition": {
+        "moved_records": 5028,
+        "moved_flagged": 5028,
+        "clean_records": 5028,
+        "test_records": 16596,
+        "test_flagged_unseen": 0,
+        "clean_flagged_unseen": 0
+      },
+      "latency_ms": {
+        "records": 8028,
+        "p50": 7.533150004746858,
+        "p95": 10.919960000319406,
+        "max": 27.1097000077134,
+        "model_timeouts": 0
+      },
+      "seconds": {
+        "fault episodes": 25.0,
+        "clean replay": 45.8,
+        "critical faults": 51.8,
+        "moved settings": 3.2,
+        "total": 126.7
+      }
+    },
+    "FD004": {
+      "engines": 50,
+      "records": 11785,
+      "shortest_engine": 148,
+      "sensor_thresholds": {
+        "spike_z": 5.0,
+        "stuck_k": 8,
+        "bias_z": 2.0
+      },
+      "threshold_choice": {
+        "rule": "smallest value on the grid flagging at most 0.5% of clean calibration records",
+        "calibration_engines": 50,
+        "calibration_records": 12006,
+        "clean_flag_share_by_value": {
+          "spike_z": {
+            "4.0": null,
+            "5.0": null,
+            "6.0": null,
+            "7.0": null,
+            "8.0": null
+          },
+          "stuck_k": {
+            "3": null,
+            "4": null,
+            "5": null,
+            "6": null,
+            "8": null,
+            "10": null
+          },
+          "bias_z": {
+            "1.5": null,
+            "2.0": null,
+            "2.5": null,
+            "3.0": null,
+            "3.5": null
+          }
+        },
+        "chosen_by_rule": {},
+        "no_value_passed": [
+          "spike_z",
+          "stuck_k",
+          "bias_z"
+        ],
+        "clean_flag_share_with_thresholds_used": 0.048559053806430115,
+        "flags_with_thresholds_used": {
+          "s13:spike": 431,
+          "s8:spike": 422,
+          "s14:bias": 61,
+          "s9:bias": 41,
+          "s13:bias": 23,
+          "s8:bias": 21,
+          "s14:spike": 17,
+          "s12:bias": 14
+        },
+        "clean_flag_share_with_loosest_values": 0.011827419623521573,
+        "flags_with_loosest_values": {
+          "s13:spike": 119,
+          "s8:spike": 112,
+          "s12:spike": 6,
+          "s13:bias": 5,
+          "s7:spike": 5,
+          "s14:spike": 4,
+          "s9:spike": 3,
+          "s11:spike": 2
+        }
+      },
+      "critical_channels": [
+        "s11",
+        "s14",
+        "s9",
+        "s4",
+        "s17"
+      ],
+      "episodes": {
+        "all_types": {
+          "episodes": 1200,
+          "detected": 1182,
+          "recall": 0.985,
+          "median_delay": 0.0
+        },
+        "six_fd001_types": {
+          "episodes": 900,
+          "detected": 899,
+          "recall": 0.9988888888888889,
+          "median_delay": 0.0
+        },
+        "by_type": {
+          "missing": {
+            "episodes": 150,
+            "detected": 150,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stuck": {
+            "episodes": 150,
+            "detected": 150,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "spike": {
+            "episodes": 150,
+            "detected": 149,
+            "recall": 0.9933333333333333,
+            "median_delay": 0.0
+          },
+          "range": {
+            "episodes": 150,
+            "detected": 150,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "bias": {
+            "episodes": 150,
+            "detected": 150,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "stale": {
+            "episodes": 150,
+            "detected": 150,
+            "recall": 1.0,
+            "median_delay": 0.0
+          },
+          "ramp": {
+            "episodes": 150,
+            "detected": 143,
+            "recall": 0.9533333333333334,
+            "median_delay": 13.0
+          },
+          "intermittent": {
+            "episodes": 150,
+            "detected": 140,
+            "recall": 0.9333333333333333,
+            "median_delay": 0.0
+          }
+        },
+        "by_band": {
+          "0-30": {
+            "episodes": 242,
+            "detected": 241,
+            "recall": 0.9958677685950413,
+            "median_delay": 0.0
+          },
+          "30-60": {
+            "episodes": 358,
+            "detected": 348,
+            "recall": 0.9720670391061452,
+            "median_delay": 0.0
+          },
+          "60-100": {
+            "episodes": 300,
+            "detected": 295,
+            "recall": 0.9833333333333333,
+            "median_delay": 0.0
+          },
+          "100-125": {
+            "episodes": 300,
+            "detected": 298,
+            "recall": 0.9933333333333333,
+            "median_delay": 0.0
+          }
+        },
+        "by_type_and_band": {
+          "missing": {
+            "0-30": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stuck": {
+            "0-30": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "spike": {
+            "0-30": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 37,
+              "detected": 36,
+              "recall": 0.972972972972973,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "range": {
+            "0-30": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "bias": {
+            "0-30": {
+              "episodes": 16,
+              "detected": 16,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 59,
+              "detected": 59,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "stale": {
+            "0-30": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 37,
+              "detected": 37,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 0.0
+            }
+          },
+          "ramp": {
+            "0-30": {
+              "episodes": 21,
+              "detected": 21,
+              "recall": 1.0,
+              "median_delay": 12.0
+            },
+            "30-60": {
+              "episodes": 54,
+              "detected": 50,
+              "recall": 0.9259259259259259,
+              "median_delay": 15.0
+            },
+            "60-100": {
+              "episodes": 37,
+              "detected": 34,
+              "recall": 0.918918918918919,
+              "median_delay": 12.0
+            },
+            "100-125": {
+              "episodes": 38,
+              "detected": 38,
+              "recall": 1.0,
+              "median_delay": 12.0
+            }
+          },
+          "intermittent": {
+            "0-30": {
+              "episodes": 18,
+              "detected": 17,
+              "recall": 0.9444444444444444,
+              "median_delay": 0.0
+            },
+            "30-60": {
+              "episodes": 58,
+              "detected": 53,
+              "recall": 0.9137931034482759,
+              "median_delay": 0.0
+            },
+            "60-100": {
+              "episodes": 37,
+              "detected": 35,
+              "recall": 0.9459459459459459,
+              "median_delay": 0.0
+            },
+            "100-125": {
+              "episodes": 37,
+              "detected": 35,
+              "recall": 0.9459459459459459,
+              "median_delay": 0.0
+            }
+          }
+        }
+      },
+      "clean": {
+        "records": 11785,
+        "flagged_share": 0.046754348748408996,
+        "fallback_share": 0.016037335596096734,
+        "review_share": 0.2580398812049215,
+        "by_band": {
+          "0-30": {
+            "records": 1500,
+            "flagged_share": 0.21066666666666667,
+            "fallback_share": 0.10066666666666667,
+            "review_share": 0.8893333333333333
+          },
+          "30-60": {
+            "records": 1500,
+            "flagged_share": 0.06666666666666667,
+            "fallback_share": 0.017333333333333333,
+            "review_share": 0.5713333333333334
+          },
+          "60-100": {
+            "records": 2000,
+            "flagged_share": 0.0325,
+            "fallback_share": 0.003,
+            "review_share": 0.3375
+          },
+          "100-125": {
+            "records": 1300,
+            "flagged_share": 0.0038461538461538464,
+            "fallback_share": 0.0007692307692307692,
+            "review_share": 0.10153846153846154
+          },
+          ">125": {
+            "records": 5485,
+            "flagged_share": 0.011850501367365542,
+            "fallback_share": 0.0009115770282588879,
+            "review_share": 0.007839562443026436
+          }
+        },
+        "fallback_reasons": {
+          "critical_channel_biased:s14": 73,
+          "recovering_after_fault": 63,
+          "critical_channel_biased:s9": 61,
+          "critical_channel_biased:s11": 45,
+          "multi_channel_fault:3": 43,
+          "fault_fraction_exceeded": 39,
+          "multi_channel_fault:4": 28,
+          "multi_channel_fault:5": 8,
+          "critical_channel_biased:s4": 2,
+          "critical_channel_lost:s14": 2,
+          "critical_channel_lost:s9": 2,
+          "multi_channel_fault:11": 1,
+          "multi_channel_fault:7": 1,
+          "critical_channel_lost:s11": 1,
+          "multi_channel_fault:8": 1
+        },
+        "engines_with_fallback": 12
+      },
+      "critical_faults": {
+        "faults": 300,
+        "faults_fully_covered": 300,
+        "faults_already_in_fallback_at_onset": 8,
+        "records_after_detectable": 3700,
+        "fallback_after_detectable": 3700,
+        "fallback_share_after_detectable": 1.0,
+        "fallback_share_from_onset": 0.9382222222222222,
+        "numeric_rul_after_detectable": 0,
+        "by_kind": {
+          "critical_channel_loss": {
+            "faults": 100,
+            "faults_fully_covered": 100,
+            "faults_already_in_fallback_at_onset": 3,
+            "records_after_detectable": 1300,
+            "fallback_after_detectable": 1300,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.878,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 2,
+                "records_after_detectable": 325,
+                "fallback_after_detectable": 325,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.896,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 1,
+                "records_after_detectable": 325,
+                "fallback_after_detectable": 325,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.88,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 325,
+                "fallback_after_detectable": 325,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8693333333333333,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 325,
+                "fallback_after_detectable": 325,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.8666666666666667,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_dropout": {
+            "faults": 100,
+            "faults_fully_covered": 100,
+            "faults_already_in_fallback_at_onset": 1,
+            "records_after_detectable": 1500,
+            "fallback_after_detectable": 1500,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 1.0,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 1,
+                "records_after_detectable": 375,
+                "fallback_after_detectable": 375,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 375,
+                "fallback_after_detectable": 375,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 375,
+                "fallback_after_detectable": 375,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 375,
+                "fallback_after_detectable": 375,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 1.0,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          },
+          "multi_stuck": {
+            "faults": 100,
+            "faults_fully_covered": 100,
+            "faults_already_in_fallback_at_onset": 4,
+            "records_after_detectable": 900,
+            "fallback_after_detectable": 900,
+            "fallback_share_after_detectable": 1.0,
+            "fallback_share_from_onset": 0.9366666666666666,
+            "numeric_rul_after_detectable": 0,
+            "by_band": {
+              "0-30": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 3,
+                "records_after_detectable": 225,
+                "fallback_after_detectable": 225,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.952,
+                "numeric_rul_after_detectable": 0
+              },
+              "30-60": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 1,
+                "records_after_detectable": 225,
+                "fallback_after_detectable": 225,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.9253333333333333,
+                "numeric_rul_after_detectable": 0
+              },
+              "60-100": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 225,
+                "fallback_after_detectable": 225,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.9333333333333333,
+                "numeric_rul_after_detectable": 0
+              },
+              "100-125": {
+                "faults": 25,
+                "faults_fully_covered": 25,
+                "faults_already_in_fallback_at_onset": 0,
+                "records_after_detectable": 225,
+                "fallback_after_detectable": 225,
+                "fallback_share_after_detectable": 1.0,
+                "fallback_share_from_onset": 0.936,
+                "numeric_rul_after_detectable": 0
+              }
+            }
+          }
+        },
+        "missed": []
+      },
+      "slow_bias": {
+        "faults": 100,
+        "detected": 100,
+        "already_in_fallback_at_onset": 0,
+        "median_delay": 2.0,
+        "fallback_share_from_onset": 0.915,
+        "by_band": {
+          "0-30": {
+            "faults": 25,
+            "detected": 25
+          },
+          "30-60": {
+            "faults": 25,
+            "detected": 25
+          },
+          "60-100": {
+            "faults": 25,
+            "detected": 25
+          },
+          "100-125": {
+            "faults": 25,
+            "detected": 25
+          }
+        }
+      },
+      "unseen_condition": {
+        "moved_records": 11785,
+        "moved_flagged": 11785,
+        "clean_records": 11785,
+        "test_records": 41214,
+        "test_flagged_unseen": 0,
+        "clean_flagged_unseen": 0
+      },
+      "latency_ms": {
+        "records": 19285,
+        "p50": 4.052000003866851,
+        "p95": 7.047700000111944,
+        "max": 183.28640000254381,
+        "model_timeouts": 0
+      },
+      "seconds": {
+        "fault episodes": 34.0,
+        "clean replay": 62.8,
+        "critical faults": 85.4,
+        "moved settings": 6.5,
+        "total": 189.2
+      }
+    }
+  }
+}

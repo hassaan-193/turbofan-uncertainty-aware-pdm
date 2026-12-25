@@ -4,6 +4,7 @@ calibration age.
 Drift is measured on the cross-sensor residuals, not on raw readings: wear changes raw readings in every
 healthy fleet, but leaves those residuals roughly where they were.
 Every threshold maps to a named owner role (Part 1, section 5). Alerts never trigger automatic retraining.
+A check on a service writes each new alert to that service's audit log.
 """
 from __future__ import annotations
 
@@ -35,14 +36,24 @@ class Alert:
     detail: str
 
 
+# the alerts each check can raise: what it looks at, so that one no longer raised counts as cleared
+CALIBRATION_ALERTS = ("coverage_low", "coverage_high", "residual_bias")
+OPERATIONAL_ALERTS = ("excessive_fallback", "model_availability", "latency_p95", "review_queue_age",
+                      "maintenance_interface_down", "calibration_expired", "audit_chain_broken")
+
+
 class OperationalMonitor:
     def __init__(self, train_ref: dict[str, np.ndarray], cfg=None):
         self.ref = train_ref
         self.c = cfg or CFG.monitoring
         self.labels: list[tuple] = []     # (y, lo, hi, point) once ground truth arrives
 
-    def register_label(self, y: float, lo: float, hi: float, p: float | None = None):
-        self.labels.append((y, lo, hi, np.nan if p is None else p))
+    def register_label(self, y: float, lo: float, hi: float, p: float | None = None, svc=None):
+        """Ground truth once it arrives. Given the service, the label is kept with its state and survives a restart."""
+        if svc is None:
+            self.labels.append((y, lo, hi, np.nan if p is None else p))
+        else:
+            svc.register_label(y, lo, hi, p)
 
     # --- individual checks ------------------------------------------------------------------
     def drift(self, window: dict[str, np.ndarray], n_engines: int) -> tuple[dict[str, float], list[Alert]]:
@@ -62,16 +73,22 @@ class OperationalMonitor:
         return scores, alerts
 
     def drift_from_service(self, svc) -> tuple[dict[str, float], list[Alert]]:
-        if not svc.residuals:
+        with svc.lock:                                   # records may be arriving on another thread
+            residuals = list(svc.residuals)
+        if not residuals:
             return {}, []
-        r = np.vstack([v for _, v in svc.residuals])
-        return self.drift({c: r[:, i] for i, c in enumerate(svc.sensors)}, len({e for e, _ in svc.residuals}))
+        r = np.vstack([v for _, v in residuals])
+        scores, alerts = self.drift({c: r[:, i] for i, c in enumerate(svc.sensors)}, len({e for e, _ in residuals}))
+        svc.record_alerts(alerts, [f"input_drift:{c}" for c in scores])
+        return scores, alerts
 
-    def calibration(self) -> tuple[dict, list[Alert]]:
-        n = len(self.labels)
+    def calibration(self, svc=None) -> tuple[dict, list[Alert]]:
+        """svc: also count the labels kept by that service, and write new alerts to its audit log."""
+        labels = self.labels + (list(svc.labels) if svc else [])
+        n = len(labels)
         if n < self.c.coverage_min_labels:
             return {"n": n, "picp": None}, []
-        a = np.array(self.labels, dtype=float)
+        a = np.array(labels, dtype=float)
         picp = float(np.mean((a[:, 0] >= a[:, 1]) & (a[:, 0] <= a[:, 2])))
         out, al = {"n": n, "picp": picp, "mpiw": float(np.mean(a[:, 2] - a[:, 1]))}, []
         if picp < self.c.coverage_low:
@@ -84,13 +101,17 @@ class OperationalMonitor:
             if abs(out["mean_residual"]) > self.c.residual_bias_cycles:
                 al.append(Alert("residual_bias", "alert", "ml_engineer",
                                 f"mean predicted-minus-true RUL {out['mean_residual']:+.1f} cycles"))
+        if svc:
+            svc.record_alerts(al, CALIBRATION_ALERTS)
         return out, al
 
     def operations(self, svc, now_cycles: dict[int, int] | None = None, now: float | None = None) -> tuple[dict, list[Alert]]:
-        cnt = svc.counters
+        with svc.lock:                                   # one consistent picture while records keep arriving
+            cnt = dict(svc.counters)
+            lat = np.array(svc.latencies) if svc.latencies else np.array([0.0])
+            backlog = len(svc.outbox)
         n = max(cnt["records"], 1)
         fb_rate = cnt["FALLBACK"] / n
-        lat = np.array(svc.latencies) if svc.latencies else np.array([0.0])
         p95 = float(np.quantile(lat, 0.95))
         age = svc.queue.queue_age_cycles(now_cycles or {})
         cal_at = svc.b.meta.get("calibrated_at")
@@ -98,7 +119,7 @@ class OperationalMonitor:
         m = {"records": cnt["records"], "fallback_rate": fb_rate, "review_rate": cnt["REVIEW"] / n,
              "quarantine_rate": cnt["QUARANTINED"] / n, "sensor_fault_rate": cnt["faulty_records"] / n,
              "availability": 1.0 - cnt["model_failures"] / n, "latency_p95_ms": p95, "queue_age_cycles": age,
-             "outbox_backlog": len(svc.outbox), "audit_intact": svc.audit.verify(), "calibration_age_days": cal_days}
+             "outbox_backlog": backlog, "audit_intact": svc.audit.verify(), "calibration_age_days": cal_days}
         al = []
         if fb_rate > self.c.fallback_rate_incident:
             al.append(Alert("excessive_fallback", "incident", "data_engineer", f"fallback rate {fb_rate:.1%}"))
@@ -116,4 +137,5 @@ class OperationalMonitor:
                             f"calibration is {cal_days:.0f} days old (limit {self.c.calibration_max_age_days})"))
         if not m["audit_intact"]:
             al.append(Alert("audit_chain_broken", "incident", "safety_officer", "hash chain verification failed"))
+        svc.record_alerts(al, OPERATIONAL_ALERTS)
         return m, al

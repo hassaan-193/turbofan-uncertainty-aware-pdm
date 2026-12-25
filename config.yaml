@@ -11,22 +11,25 @@ data:
   rul_cap: 125            # piece-wise linear RUL target (standard C-MAPSS practice)
   sensors: [s2, s3, s4, s7, s8, s9, s11, s12, s13, s14, s15, s17, s20, s21]  # 14 non-constant FD001 sensors
 
-split:                    # per seed, engine-level (no window crosses a partition)
+split:                    # per seed, engine-level 60 / 20 / 20 % fit, calibration, hold-out (data.split_sizes)
   seeds: [0, 1, 2, 3, 4]
-  n_train: 60
-  n_calib: 20
-  n_holdout: 20           # full run-to-failure engines for the maintenance-outcome simulation
 
 model:
   alpha: 0.10             # nominal 90 % intervals
   asymmetry_r: 2          # Robinson: lower tail gets alpha/(1+r), upper tail alpha*r/(1+r); r=2 is their FD001 value
+  asymmetry_r_by_set: {FD001: 2, FD002: 3, FD003: 2, FD004: 3}   # their published value for each set
   point:    {n_estimators: 200, max_depth: 3, learning_rate: 0.05, min_samples_leaf: 20}
   quantile: {n_estimators: 200, max_depth: 5, learning_rate: 0.05, min_samples_split: 5, min_samples_leaf: 2}  # Robinson, Table 3
 
-gate:                     # decision-gate thresholds, all chosen on CALIBRATION engines
+regimes:                  # operating conditions (docs/protocol.md)
+  k: {FD001: 1, FD002: 6, FD003: 1, FD004: 6}   # conditions per set; with more than one, sensors become z-scores per condition
+  tolerance: [0.5, 0.02, 1.0]     # a record farther than this (settings 1, 2, 3) from every known condition is unseen
+  single: [0.0, 0.0, 100.0]       # settings of the one condition of FD001 and FD003 (also for bundles saved without one)
+
+gate:                     # decision-gate thresholds; only width_max is computed from CALIBRATION engines
   width_quantile: 0.90    # width_max = this quantile of calibration interval widths
-  risk_lower_bound: 30    # review when the lower bound is <= this many cycles
-  risk_persistence: 3     # ... for this many consecutive cycles
+  risk_lower_bound: 30    # ASSUMPTION: review when the lower bound is <= this many cycles
+  risk_persistence: 3     # ASSUMPTION: ... for this many consecutive cycles (both set earlier than the least-waste pair, E5)
   planning_horizon: 20    # ASSUMPTION: warning needed to plan an inspection; a domain expert should confirm it
 
 sensor_monitor:

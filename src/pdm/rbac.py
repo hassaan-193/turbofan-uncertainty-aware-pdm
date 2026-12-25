@@ -1,16 +1,17 @@
 """Role-based access control for operational actions (requirement SR-06). Every attempt is audited."""
 from __future__ import annotations
 
-ACTIONS = ("view", "ingest", "acknowledge", "request_inspection", "refer_safety", "close_case",
-           "override_recommendation", "change_threshold", "override_fallback", "export_audit", "retrain_model")
-
 PERMISSIONS: dict[str, set[str]] = {
     "viewer": {"view"},
-    "maintenance_engineer": {"view", "acknowledge", "request_inspection", "refer_safety"},
-    "data_engineer": {"view", "ingest", "export_audit"},
+    "maintenance_engineer": {"view", "acknowledge", "request_inspection", "refer_safety", "record_outcome"},
+    "data_engineer": {"view", "ingest", "export_audit", "record_outcome"},
+    # no record_outcome: whoever builds the model must not write the outcomes it is judged against
     "ml_engineer": {"view", "export_audit", "retrain_model"},
     "safety_officer": {"view", "acknowledge", "request_inspection", "refer_safety", "close_case",
-                       "override_recommendation", "change_threshold", "export_audit"},
+                       "override_recommendation", "change_threshold", "export_audit", "record_outcome", "reset_engine",
+                       "assign_walkthrough"},
+    # a person asked to try the system (docs/walkthrough.md): reads it and answers the walkthrough, nothing else
+    "reviewer": {"view", "walkthrough"},
 }
 # Note: no role may override a FALLBACK suppression; the prototype never authorises operation.
 

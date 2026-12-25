@@ -82,6 +82,72 @@
   "operations": {
     "trace": [
       {
+        "records": 20,
+        "fallback_rate": 0.0,
+        "outbox": 0,
+        "availability": 1.0,
+        "alerts": []
+      },
+      {
+        "records": 40,
+        "fallback_rate": 0.375,
+        "outbox": 0,
+        "availability": 0.625,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 60,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 80,
+        "fallback_rate": 0.25,
+        "outbox": 0,
+        "availability": 0.75,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
         "records": 100,
         "fallback_rate": 0.35,
         "outbox": 0,
@@ -105,9 +171,116 @@
         ]
       },
       {
+        "records": 120,
+        "fallback_rate": 0.333,
+        "outbox": 20,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ],
+          [
+            "maintenance_interface_down",
+            "warning",
+            "data_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 140,
+        "fallback_rate": 0.286,
+        "outbox": 40,
+        "availability": 0.714,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ],
+          [
+            "maintenance_interface_down",
+            "warning",
+            "data_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 160,
+        "fallback_rate": 0.344,
+        "outbox": 60,
+        "availability": 0.656,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ],
+          [
+            "maintenance_interface_down",
+            "warning",
+            "data_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 180,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
         "records": 200,
         "fallback_rate": 0.3,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.7,
         "alerts": [
           [
@@ -124,18 +297,36 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
-          ],
-          [
-            "maintenance_interface_down",
-            "warning",
-            "data_engineer"
           ]
         ]
       },
       {
-        "records": 300,
+        "records": 220,
+        "fallback_rate": 0.341,
+        "outbox": 0,
+        "availability": 0.659,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 240,
         "fallback_rate": 0.333,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.667,
         "alerts": [
           [
@@ -152,18 +343,105 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
-          ],
-          [
-            "maintenance_interface_down",
-            "warning",
-            "data_engineer"
           ]
         ]
       },
       {
-        "records": 400,
+        "records": 260,
+        "fallback_rate": 0.308,
+        "outbox": 0,
+        "availability": 0.692,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 280,
+        "fallback_rate": 0.339,
+        "outbox": 0,
+        "availability": 0.661,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 300,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 320,
+        "fallback_rate": 0.312,
+        "outbox": 0,
+        "availability": 0.688,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 340,
         "fallback_rate": 0.338,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.662,
         "alerts": [
           [
@@ -180,46 +458,13 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
-          ],
-          [
-            "maintenance_interface_down",
-            "warning",
-            "data_engineer"
           ]
         ]
       },
       {
-        "records": 500,
-        "fallback_rate": 0.32,
-        "outbox": 60,
-        "availability": 0.68,
-        "alerts": [
-          [
-            "excessive_fallback",
-            "incident",
-            "data_engineer"
-          ],
-          [
-            "model_availability",
-            "alert",
-            "ml_engineer"
-          ],
-          [
-            "review_queue_age",
-            "alert",
-            "maintenance_engineer"
-          ],
-          [
-            "maintenance_interface_down",
-            "warning",
-            "data_engineer"
-          ]
-        ]
-      },
-      {
-        "records": 600,
+        "records": 360,
         "fallback_rate": 0.333,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.667,
         "alerts": [
           [
@@ -236,18 +481,243 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
-          ],
-          [
-            "maintenance_interface_down",
-            "warning",
-            "data_engineer"
           ]
         ]
       },
       {
-        "records": 700,
+        "records": 380,
+        "fallback_rate": 0.316,
+        "outbox": 0,
+        "availability": 0.684,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 400,
+        "fallback_rate": 0.338,
+        "outbox": 0,
+        "availability": 0.662,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 420,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 440,
+        "fallback_rate": 0.318,
+        "outbox": 0,
+        "availability": 0.682,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 460,
+        "fallback_rate": 0.337,
+        "outbox": 0,
+        "availability": 0.663,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 480,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 500,
+        "fallback_rate": 0.32,
+        "outbox": 0,
+        "availability": 0.68,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 520,
+        "fallback_rate": 0.337,
+        "outbox": 0,
+        "availability": 0.663,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 540,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 560,
+        "fallback_rate": 0.321,
+        "outbox": 0,
+        "availability": 0.679,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 580,
         "fallback_rate": 0.336,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.664,
         "alerts": [
           [
@@ -264,18 +734,243 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 600,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
           ],
           [
-            "maintenance_interface_down",
-            "warning",
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 620,
+        "fallback_rate": 0.323,
+        "outbox": 0,
+        "availability": 0.677,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
             "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 640,
+        "fallback_rate": 0.336,
+        "outbox": 0,
+        "availability": 0.664,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 660,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 680,
+        "fallback_rate": 0.324,
+        "outbox": 0,
+        "availability": 0.676,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 700,
+        "fallback_rate": 0.336,
+        "outbox": 0,
+        "availability": 0.664,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 720,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 740,
+        "fallback_rate": 0.324,
+        "outbox": 0,
+        "availability": 0.676,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 760,
+        "fallback_rate": 0.336,
+        "outbox": 0,
+        "availability": 0.664,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 780,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
           ]
         ]
       },
       {
         "records": 800,
         "fallback_rate": 0.325,
-        "outbox": 60,
+        "outbox": 0,
         "availability": 0.675,
         "alerts": [
           [
@@ -292,11 +987,52 @@
             "review_queue_age",
             "alert",
             "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 820,
+        "fallback_rate": 0.335,
+        "outbox": 0,
+        "availability": 0.665,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
+            "data_engineer"
           ],
           [
-            "maintenance_interface_down",
-            "warning",
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
+          ]
+        ]
+      },
+      {
+        "records": 840,
+        "fallback_rate": 0.333,
+        "outbox": 0,
+        "availability": 0.667,
+        "alerts": [
+          [
+            "excessive_fallback",
+            "incident",
             "data_engineer"
+          ],
+          [
+            "model_availability",
+            "alert",
+            "ml_engineer"
+          ],
+          [
+            "review_queue_age",
+            "alert",
+            "maintenance_engineer"
           ]
         ]
       }
@@ -308,17 +1044,16 @@
       "quarantine_rate": 0.0,
       "sensor_fault_rate": 0.0,
       "availability": 0.6670630202140309,
-      "latency_p95_ms": 267.42790000025707,
+      "latency_p95_ms": 268.56150000094203,
       "queue_age_cycles": 159.0,
-      "outbox_backlog": 60,
+      "outbox_backlog": 0,
       "audit_intact": true,
-      "calibration_age_days": 0.09791945552936307
+      "calibration_age_days": 1.691608291083464
     },
     "alerts_200_days_after_calibration": [
       "excessive_fallback",
       "model_availability",
       "review_queue_age",
-      "maintenance_interface_down",
       "calibration_expired"
     ]
   }

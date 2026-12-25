@@ -1,0 +1,94 @@
+{
+  "note": "Latency part of E6 rerun at commit 4bd5e1f on the committed FD001 model; the training-time part was not repeated (see e6_performance_scalability.json). rss_mb includes the rerun script's own imports.",
+  "hardware": {
+    "cpu": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "logical_cores": 8,
+    "ram_gb": 8.5,
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.8",
+    "gpu": "none"
+  },
+  "sr04_1000_requests": {
+    "p50_ms": 10.73644999996759,
+    "p95_ms": 20.34998000381165,
+    "p99_ms": 27.45126798734418,
+    "max_ms": 47.17700000037439,
+    "target_p95_ms": 500,
+    "pass": true,
+    "throughput_rps": 84.27745645326381,
+    "rss_mb_before": 231.735296,
+    "rss_mb_after": 238.3872,
+    "disk_kb_per_record": 5.6886337890625
+  },
+  "restart_restore": {
+    "records": 1000,
+    "seconds": 0.5904753999930108
+  },
+  "sr04_http_api": {
+    "p50_ms": 18.130899996322114,
+    "p95_ms": 47.24655999307286,
+    "p99_ms": 54.94133599422639,
+    "max_ms": 231.69590000179596,
+    "target_p95_ms": 500,
+    "pass": true
+  },
+  "latency_vs_history_ms": {
+    "20": 3.7209500005701557,
+    "50": 3.8717999996151775,
+    "100": 4.046300004119985,
+    "150": 3.9782500025467016,
+    "200": 4.296850005630404,
+    "250": 4.471400003239978,
+    "300": 4.766950005432591
+  },
+  "fleet_scaling": {
+    "10": {
+      "records": 80,
+      "seconds": 2.7875574999925448,
+      "throughput_rps": 28.698959573107985,
+      "p95_ms": 24.36627500428585
+    },
+    "50": {
+      "records": 400,
+      "seconds": 6.739913700002944,
+      "throughput_rps": 59.3479409090691,
+      "p95_ms": 17.837085006613048
+    },
+    "200": {
+      "records": 1600,
+      "seconds": 31.85172240000975,
+      "throughput_rps": 50.2327622948111,
+      "p95_ms": 21.713859997544205
+    },
+    "500": {
+      "records": 4000,
+      "seconds": 70.60520629999519,
+      "throughput_rps": 56.653045994998706,
+      "p95_ms": 20.192115002282655
+    }
+  },
+  "memory_kb_per_engine_after_8_records": 52.3138037109375,
+  "batch_inference": {
+    "1": {
+      "ms_per_call": 1.5545600006589666,
+      "rows_per_s": 643.2688346388093
+    },
+    "10": {
+      "ms_per_call": 2.2765799978515133,
+      "rows_per_s": 4392.553747040448
+    },
+    "100": {
+      "ms_per_call": 3.7030400009825826,
+      "rows_per_s": 27004.839260031087
+    },
+    "1000": {
+      "ms_per_call": 19.83360000012908,
+      "rows_per_s": 50419.49015778738
+    },
+    "10000": {
+      "ms_per_call": 205.9862800000701,
+      "rows_per_s": 48546.9226396855
+    }
+  },
+  "model_file_mb": 0.931017
+}

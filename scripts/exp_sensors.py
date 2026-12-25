@@ -46,7 +46,7 @@ def recall_at(b, df, kind, magnitude, duration, cfg=None, seed=7):
     """One fault of this kind and size per engine: share detected, mean delay."""
     rng = np.random.default_rng(seed)
     hit, delay = [], []
-    for eid, g in _engines(df, None, 60):
+    for eid, g in _engines(df, None, max(60, duration + 32)):      # room for the onset and the whole fault
         ch = str(rng.choice(SENSORS))
         on = int(rng.integers(30, g["cycle"].max() - duration - 1))
         faulty, _ = apply_episodes(g, [Episode(eid, ch, kind, on, duration, magnitude * float(rng.choice([-1, 1])))], b.stats)

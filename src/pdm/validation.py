@@ -14,8 +14,11 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .config import CFG
+from .regimes import SETTINGS
 
 REQUIRED_KEYS = ("engine_id", "cycle", "timestamp", "units", "schema_version", "sensors")
+MAX_CYCLE = 1_000_000       # no engine flies this many cycles: a larger number is a typing error
+MAX_TIMESTAMP = 1e11        # seconds (the year 5138): a larger number is in milliseconds, or garbage
 
 
 # --------------------------------------------------------------------------- schema -------------
@@ -32,10 +35,16 @@ def validate_record(rec: dict, channels: list[str]) -> list[str]:
         errs.append("unsupported_units")
     if isinstance(rec["engine_id"], bool) or not isinstance(rec["engine_id"], (int, np.integer)):
         errs.append("engine_id_not_int")
-    if isinstance(rec["cycle"], bool) or not isinstance(rec["cycle"], (int, np.integer)) or rec["cycle"] < 1:
+    cycle, ts = rec["cycle"], rec["timestamp"]
+    if isinstance(cycle, bool) or not isinstance(cycle, (int, np.integer)) or not 1 <= cycle <= MAX_CYCLE:
         errs.append("cycle_invalid")
-    if isinstance(rec["timestamp"], bool) or not isinstance(rec["timestamp"], (int, float, np.floating, np.integer)):
+    if (isinstance(ts, bool) or not isinstance(ts, (int, float, np.floating, np.integer))
+            or not abs(ts) < MAX_TIMESTAMP):                       # also false for nan and inf
         errs.append("timestamp_invalid")
+    for k in SETTINGS:              # optional here: the service decides what a missing or non-finite one means
+        v = rec.get(k)
+        if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float, np.floating, np.integer))):
+            errs.append(f"setting_non_numeric:{k}")
     if not isinstance(rec["sensors"], dict):
         errs.append("sensors_not_object")
         return errs
@@ -47,6 +56,9 @@ def validate_record(rec: dict, channels: list[str]) -> list[str]:
     unknown = set(rec["sensors"]) - set(channels)
     if unknown:
         errs.append("unknown_channels:" + ",".join(sorted(unknown)))
+    absent = set(channels) - set(rec["sensors"])                  # a sensor without a reading is sent as null
+    if absent:
+        errs.append("missing_channels:" + ",".join(sorted(absent)))
     return errs
 
 
@@ -123,7 +135,8 @@ def fit_consistency(train_df, calib_df, channels) -> Consistency:
 
 @dataclass
 class MonitorState:
-    hist: dict = field(default_factory=dict)       # channel -> deque of last raw values (None for missing)
+    hist: dict = field(default_factory=dict)       # channel -> deque of last model-scale values (None for missing)
+    raw: dict = field(default_factory=dict)        # channel -> deque of last readings as received (stuck rule)
     streak: dict = field(default_factory=dict)     # channel -> consecutive faulty cycles
     last_good: dict = field(default_factory=dict)  # channel -> last valid value
     last_ts: float | None = None
@@ -183,33 +196,37 @@ class SensorMonitor:
         else:
             self.states.pop(engine_id, None)
 
-    def check(self, engine_id: int, values: dict, timestamp: float | None = None, bias: bool = True):
+    def check(self, engine_id: int, values: dict, timestamp: float | None = None, bias: bool = True,
+              raw: dict | None = None):
+        """values: the readings on the model's scale. raw: the readings as received, where that is another scale
+        (several operating conditions): a stuck sensor repeats its reading, which the converted value would hide."""
         st = self.states.setdefault(engine_id, MonitorState())
         faults: list[Fault] = []
         cleaned: dict[str, float] = {}
         k = self.c.stuck_k
+        raw = values if raw is None else raw
         for ch in self.channels:
             s = self.stats[ch]
             v = values.get(ch, None)
             h = st.hist.setdefault(ch, deque(maxlen=max(k, 5)))
-            rule = None
+            seen = st.raw.setdefault(ch, deque(maxlen=max(k, 5)))
+            rule, reading = None, None
             if v is None or (isinstance(v, float) and math.isnan(v)):
                 rule = "missing"
             else:
-                v = float(v)
+                v, reading = float(v), float(raw[ch])
                 span = s.hi - s.lo
                 m = self.c.range_margin * span
                 if not (math.isfinite(v)) or v < s.lo - m or v > s.hi + m:
                     rule = "range"
+                elif len(seen) >= k - 1 and all(x == reading for x in list(seen)[-(k - 1):]):
+                    rule = "stuck"            # before spike: a frozen reading jumps about once it is converted
                 else:
                     prev = [x for x in list(h)[-5:] if x is not None]
                     if len(prev) >= 3 and abs(v - float(np.median(prev))) > self.c.spike_z * s.noise:
                         rule = "spike"
-                    elif len(h) >= k - 1:
-                        last = list(h)[-(k - 1):]
-                        if all(x is not None and x == v for x in last):
-                            rule = "stuck"
             h.append(None if rule in ("missing", "range") else v)
+            seen.append(reading)
             if rule is None:
                 st.streak[ch] = 0
                 st.last_good[ch] = v
@@ -227,7 +244,7 @@ class SensorMonitor:
                 faults.append(Fault("__timestamp__", "stale_timestamp", "warning", f"streak={st.ts_streak}"))
             else:
                 st.ts_streak = 0
-            st.last_ts = max(timestamp, st.last_ts) if st.last_ts is not None else timestamp
+            st.last_ts = timestamp      # compared with the record before: one wrong future time is not held for ever
         # severity escalation (persistence filter)
         chans = [f for f in faults if f.channel != "__timestamp__"]
         n_bad = len({f.channel for f in chans})

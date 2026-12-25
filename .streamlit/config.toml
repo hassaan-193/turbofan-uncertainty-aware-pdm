@@ -2,6 +2,15 @@
 [client]
 toolbarMode = "minimal"
 
+# no usage statistics and no e-mail prompt on the first run
+[browser]
+gatherUsageStats = false
+
+[server]
+showEmailPrompt = false
+# MB; the upload page reads no larger file (pdm.data.MAX_MB)
+maxUploadSize = 50
+
 [theme]
 primaryColor = "#257de0"
 font = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
