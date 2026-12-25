@@ -49,7 +49,10 @@ def main():
              "with the estimate; estimates stop at 125 cycles, shown as \"125 or more\".", "",
              "No fault was added to these files. The sensor checks can still raise a false alarm (a healthy sensor "
              "reported as biased, stuck or spiking, which can even withhold the RUL), and a 90 % interval can miss the "
-             "true value.", ""]
+             "true value.", "",
+             "The upload page is shown to the data engineer. With the model set to Automatic, a file with one "
+             "operating condition is scored by the FD003 model when it is installed (FD001 and FD003 share that "
+             "condition); choose FD001 in the list to use the FD001 model.", ""]
     for file, (name, shows) in SAMPLES.items():
         lines, engines = cut_engines(name)
         if file.endswith(".csv"):

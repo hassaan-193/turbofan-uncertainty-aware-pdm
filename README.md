@@ -20,7 +20,7 @@ standalone model, a re-implemented published method and non-AI rules, then train
 | `app/dashboard.py` | operator dashboard: login, fleet overview, engine replay with injected faults, upload of your own engine records, review queue, monitoring and review thresholds, results |
 | `scripts/` | `download_data`, `train`, `run_experiments` (E1-E8, FD001), `train_multi` and `eval_multi` (E9, FD001-FD004), `tune_sensor_thresholds` and `exp_multi_faults` (E10), `make_samples`, `create_users`, `serve` (API), `ops` (rollback, retention), `make_architecture` |
 | `models/` | trained models: `pdm_bundle.joblib` (FD001), `pdm_bundle_fd002/3/4.joblib` |
-| `samples/` | small engine files to try on the upload screen |
+| `samples/` | small engine files to try on the upload screen (log in as `data_engineer`) |
 | `tests/` | component, integration, system and dashboard tests |
 | `results/` | JSON/CSV results, figures, `summary.md` (requirement traceability) |
 | `docs/` | architecture, `protocol.md` (evaluation plan fixed before the FD002-FD004 results), `walkthrough.md` (engineer walkthrough, not yet run) |
@@ -38,6 +38,7 @@ Linux/macOS: replace `.venv\Scripts\python` with `.venv/bin/python`.
 **Data note.** The C-MAPSS files of all four sets are included in `data/raw/`, so nothing needs downloading. They are NASA's
 C-MAPSS simulated turbofan data (Saxena, Goebel, Simon and Eklund, PHM 2008, <https://doi.org/10.1109/PHM.2008.4711414>).
 NASA's portal gives no explicit open licence for them, so credit that source and check the terms before reusing them.
+They are included so that the project runs without a separate download.
 If the files are missing, `download_data` fetches them again (12.4 MB) from
 `https://data.nasa.gov/docs/legacy/CMAPSSData.zip`
 (sha256 `74bef434a34db25c7bf72e668ea4cd52afe5f2cf8e44367c55a82bfd91a5a34f`).
@@ -65,6 +66,8 @@ The trained models and results are committed. Rebuilding them takes hours on a l
 The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer` and `safety_officer`. `--demo`
 gives all five the password `password`, for local demonstration only; run `create_users` without it to choose your own.
 Accounts are kept, hashed, in `runtime/users.json` (ignored by git). A locked account opens again after a restart.
+Streamlit also lets other computers on the same network open the dashboard, so on a shared network choose your own
+passwords.
 
 ### API
 
@@ -81,7 +84,11 @@ Accounts are kept, hashed, in `runtime/users.json` (ignored by git). A locked ac
 | `POST /reset` | safety officer | forget one engine's history, with a written reason (logged) |
 
 Every `POST` must send `Content-Type: application/json`, and requests use HTTP Basic login. The API listens on this
-machine only.
+machine only. Request bodies:
+
+- action `{"action": "acknowledge", "note": "seen"}`; override `{"decision": "keep in service", "reason": "..."}`
+- thresholds `{"name": "risk_lb", "value": 40}`, where the name is `width_max`, `risk_lb` or `risk_persist`
+- labels `{"engine_id": 1, "cycle": 1, "true_rul": 100}`; reset `{"engine_id": 1, "reason": "..."}`
 
 A record looks like this (all 14 sensors are required keys; a missing reading is `null`):
 
@@ -93,7 +100,8 @@ A record looks like this (all 14 sensors are required keys; a missing reading is
 ```
 
 `op1`-`op3` are the operating settings. A model of several operating conditions needs all three; a model of one
-condition also takes a record with none of them.
+condition also takes a record with none of them. A status is judged against the clock, so the record above, stamped
+3600, reads back as `stale_data`; add `?now=3600` to `GET /engines/1` when replaying recorded data.
 
 In-process use, from the repository root:
 
