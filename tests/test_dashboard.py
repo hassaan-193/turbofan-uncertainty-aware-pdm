@@ -14,7 +14,7 @@ from conftest import ROOT, make_record
 from pdm.audit import lock_folder
 from pdm.auth import UserStore
 from pdm.features import SENSORS
-from pdm.rbac import PERMISSIONS, is_allowed
+from pdm.rbac import PERMISSIONS
 
 PASSWORD = "test-only-password"
 CYCLES = 32     # the app gets only each test engine's first cycles: enough to reach the demonstration fleet's sensor
@@ -109,10 +109,10 @@ def button(at: AppTest, label: str):
 
 
 @pytest.mark.parametrize("role", list(PERMISSIONS))
-def test_every_page_loads_and_upload_is_offered_only_with_ingest(dashboard, role):
-    """SR-06: the upload page is there only for a role that may ingest."""
+def test_every_page_loads_for_every_role(dashboard, role):
+    """Every role sees every page; what it may change stays restricted (SR-06)."""
     at = login(dashboard, role)
-    assert ("Upload engine data" in pages(at)) == is_allowed(role, "ingest")
+    assert {"Upload engine data", "Walkthrough"} <= set(pages(at))
     for name in pages(at):
         open_page(at, name)
         assert not at.error and name in [s.value for s in at.subheader], name
@@ -174,9 +174,7 @@ def test_an_outcome_is_recorded_once(dashboard):
         assert said in [e.value for e in (*at.success, *at.error)]
 
 
-def test_walkthrough_is_offered_to_the_reviewer_and_to_whoever_is_assigned(dashboard):
-    assert "Walkthrough" not in pages(login(dashboard, "maintenance_engineer"))
-
+def test_walkthrough_is_assigned_answered_and_read_by_the_safety_officer(dashboard):
     lead = open_page(login(dashboard, "safety_officer"), "Walkthrough")
     lead.multiselect[0].set_value(["maintenance_engineer"])
     button(lead, "Save assignment").click()

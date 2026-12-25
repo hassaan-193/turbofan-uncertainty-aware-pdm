@@ -1116,10 +1116,6 @@ def walkthrough_store():
     return Walkthrough(RUNTIME / "walkthrough.json")
 
 
-def is_participant(name: str, role: str) -> bool:
-    return is_allowed(role, "walkthrough") or name in walkthrough_store().read()["assigned"]
-
-
 def choice(label: str, options, saved, key: str):
     """A select box that starts on the saved answer, or empty: no answer is suggested."""
     return st.selectbox(label, options, index=options.index(saved) if saved in options else None, key=key)
@@ -1133,7 +1129,10 @@ def save_answers(name: str, part: str, answers: dict):
 
 
 def participant_cards(name: str):
-    mine = walkthrough_store().read()["sessions"].get(name, {})
+    data = walkthrough_store().read()
+    if name in data["assigned"]:
+        st.info("You are asked to review the system: please answer the questions below.")
+    mine = data["sessions"].get(name, {})
     saved = sum(t in mine for t, *_ in TASKS)
     st.progress(saved / len(TASKS), text=f"{saved} of {len(TASKS)} tasks saved. Save before you open another page.")
     if done := st.session_state.pop("walk_done", None):
@@ -1209,7 +1208,7 @@ def facilitator_cards(name: str, role: str):
     store, svc = walkthrough_store(), fleet_service()
     data = store.read()
     with st.container(border=True, key="card_walk_assign"):
-        st.markdown("**Who is asked to review**  \nThey see the questions on this page. The `reviewer` account always does.")
+        st.markdown("**Who is asked to review**  \nEveryone can answer on this page; those chosen here are told they are asked to.")
         if done := st.session_state.pop("assigned", None):
             st.success(done)
         accounts = user_store().users()
@@ -1244,8 +1243,7 @@ def page_walkthrough():
     st.subheader("Walkthrough")
     st.caption("Try the system on six tasks and say what you would do. There are no right answers to guess: we are "
                "testing the screens, not you. Simulated data.")
-    if is_participant(name, role):
-        participant_cards(name)
+    participant_cards(name)
     if is_allowed(role, "assign_walkthrough"):
         facilitator_cards(name, role)
 
@@ -1305,14 +1303,12 @@ _name, _role = require_login()
 pages = [
     st.Page(page_overview, title="Fleet overview", icon=":material/dashboard:", default=True),
     st.Page(page_replay, title="Engine analysis", icon=":material/monitoring:", url_path="engine"),
+    st.Page(page_upload, title="Upload engine data", icon=":material/upload_file:", url_path="upload"),
     st.Page(page_queue, title="Review queue", icon=":material/assignment:", url_path="queue"),
     st.Page(page_monitoring, title="Monitoring", icon=":material/sensors:", url_path="monitoring"),
     st.Page(page_eval, title="Evaluation", icon=":material/verified:", url_path="evaluation"),
+    st.Page(page_walkthrough, title="Walkthrough", icon=":material/rate_review:", url_path="walkthrough"),
 ]
-if is_allowed(_role, "ingest"):
-    pages.insert(2, st.Page(page_upload, title="Upload engine data", icon=":material/upload_file:", url_path="upload"))
-if is_participant(_name, _role) or is_allowed(_role, "assign_walkthrough"):
-    pages.append(st.Page(page_walkthrough, title="Walkthrough", icon=":material/rate_review:", url_path="walkthrough"))
 page = st.navigation(pages, position="top")
 header(_name, _role)
 page.run()
