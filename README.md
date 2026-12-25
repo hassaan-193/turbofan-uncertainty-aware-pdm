@@ -181,7 +181,7 @@ measured value, status and the caveats; the figures are in `results/figures/`.
 | RMSE, 100 official test engines, capped RUL (5 seeds) | 12.20 ± 0.86; published method 13.26; our re-implementation of it 16.18 on the same split (15.75 fitted on all engines; 15.88 and 15.20 with its search grouped by engine, `results/e9_summary.md`) |
 | 90 % interval coverage (PICP), mean width | 0.915 ± 0.021 over all test records (0.872 at the final cycle), 30 cycles |
 | sensor-fault detection / clean records flagged | 99.9 % of episodes (spikes of 8-20 and biases of 4-8 noise standard deviations) / 0.14 % |
-| latency p95, in the service / over HTTP | 19 ms / 38 ms |
+| latency p95, in the service / over HTTP | 19 ms / 38 ms; 20 ms / 47 ms on the final code (`results/e6_rerun.json`) |
 
 Unsafe outputs (RUL optimistic by more than 20 cycles, or truth below the lower bound) inside injected fault windows,
 96 of the 100 official test engines (the other four are too short for a fault):
