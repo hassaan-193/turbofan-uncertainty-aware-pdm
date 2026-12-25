@@ -1,8 +1,8 @@
 {
   "protocol": "docs/protocol.md",
   "smoke": false,
-  "git_commit": "cc1f3e4-dirty",
-  "seconds": 923,
+  "git_commit": "425dda1",
+  "seconds": 605,
   "cpus": 8,
   "design": {
     "sizes_sd": {
@@ -88,16 +88,16 @@
     },
     {
       "set": "FD001",
-      "criterion": "in-range hold-out records: unseen_operating_condition",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/3833",
+      "measured": "0/13096",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "16 ms",
+      "measured": "8 ms",
       "pass": true
     },
     {
@@ -137,16 +137,16 @@
     },
     {
       "set": "FD002",
-      "criterion": "in-range hold-out records: unseen_operating_condition",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/10427",
+      "measured": "0/33991",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "14 ms",
+      "measured": "8 ms",
       "pass": true
     },
     {
@@ -186,16 +186,16 @@
     },
     {
       "set": "FD003",
-      "criterion": "in-range hold-out records: unseen_operating_condition",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/5028",
+      "measured": "0/16596",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "12 ms",
+      "measured": "8 ms",
       "pass": true
     },
     {
@@ -235,16 +235,16 @@
     },
     {
       "set": "FD004",
-      "criterion": "in-range hold-out records: unseen_operating_condition",
+      "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/11785",
+      "measured": "0/41214",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "13 ms",
+      "measured": "8 ms",
       "pass": true
     }
   ],
@@ -805,21 +805,23 @@
         "moved_records": 3833,
         "moved_flagged": 3833,
         "clean_records": 3833,
+        "test_records": 13096,
+        "test_flagged_unseen": 0,
         "clean_flagged_unseen": 0
       },
       "latency_ms": {
         "records": 6833,
-        "p50": 7.785399997374043,
-        "p95": 15.529619998415,
-        "max": 79.78300000104355,
+        "p50": 4.857100007939152,
+        "p95": 8.017739997012539,
+        "max": 16.051999991759658,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 26.9,
-        "clean replay": 42.5,
-        "critical faults": 53.6,
-        "moved settings": 4.1,
-        "total": 127.7
+        "fault episodes": 14.2,
+        "clean replay": 24.1,
+        "critical faults": 32.1,
+        "moved settings": 2.5,
+        "total": 73.5
       }
     },
     "FD002": {
@@ -1433,21 +1435,23 @@
         "moved_records": 10427,
         "moved_flagged": 10427,
         "clean_records": 10427,
+        "test_records": 33991,
+        "test_flagged_unseen": 0,
         "clean_flagged_unseen": 0
       },
       "latency_ms": {
         "records": 18227,
-        "p50": 7.46429999708198,
-        "p95": 13.659650001500268,
-        "max": 370.8325999978115,
+        "p50": 4.93149999238085,
+        "p95": 8.10806999943452,
+        "max": 147.79899999848567,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 60.7,
-        "clean replay": 108.3,
-        "critical faults": 152.1,
-        "moved settings": 13.5,
-        "total": 335.2
+        "fault episodes": 40.3,
+        "clean replay": 68.0,
+        "critical faults": 90.9,
+        "moved settings": 6.9,
+        "total": 206.9
       }
     },
     "FD003": {
@@ -2066,21 +2070,23 @@
         "moved_records": 5028,
         "moved_flagged": 5028,
         "clean_records": 5028,
+        "test_records": 16596,
+        "test_flagged_unseen": 0,
         "clean_flagged_unseen": 0
       },
       "latency_ms": {
         "records": 8028,
-        "p50": 6.660199996986194,
-        "p95": 11.58442499618104,
-        "max": 93.70850000414066,
+        "p50": 4.961699996783864,
+        "p95": 8.018190009170212,
+        "max": 32.75959999882616,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 25.4,
-        "clean replay": 43.1,
-        "critical faults": 67.8,
-        "moved settings": 5.3,
-        "total": 142.1
+        "fault episodes": 16.3,
+        "clean replay": 30.9,
+        "critical faults": 45.8,
+        "moved settings": 3.4,
+        "total": 96.8
       }
     },
     "FD004": {
@@ -2710,21 +2716,23 @@
         "moved_records": 11785,
         "moved_flagged": 11785,
         "clean_records": 11785,
+        "test_records": 41214,
+        "test_flagged_unseen": 0,
         "clean_flagged_unseen": 0
       },
       "latency_ms": {
         "records": 19285,
-        "p50": 6.415600000764243,
-        "p95": 13.239420003083069,
-        "max": 825.6615999998758,
+        "p50": 5.023999998229556,
+        "p95": 8.183079998707399,
+        "max": 17.74729999306146,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 57.5,
-        "clean replay": 110.7,
-        "critical faults": 139.4,
-        "moved settings": 9.5,
-        "total": 317.6
+        "fault episodes": 39.9,
+        "clean replay": 75.0,
+        "critical faults": 104.6,
+        "moved settings": 7.4,
+        "total": 227.4
       }
     }
   }
