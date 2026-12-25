@@ -178,9 +178,9 @@ measured value, status and the caveats; the figures are in `results/figures/`.
 
 | Measure | Result |
 |---|---|
-| RMSE, 100 official test engines, capped RUL (5 seeds) | 12.20 ± 0.86; published method 13.26; our re-implementation of it 16.18 on the same split (15.75 fitted on all engines) |
-| 90 % interval coverage (PICP), mean width | 0.915 ± 0.021, 30 cycles |
-| sensor-fault detection / clean records flagged | 99.9 % of episodes / 0.14 % |
+| RMSE, 100 official test engines, capped RUL (5 seeds) | 12.20 ± 0.86; published method 13.26; our re-implementation of it 16.18 on the same split (15.75 fitted on all engines; 15.88 and 15.20 with its search grouped by engine, `results/e9_summary.md`) |
+| 90 % interval coverage (PICP), mean width | 0.915 ± 0.021 over all test records (0.872 at the final cycle), 30 cycles |
+| sensor-fault detection / clean records flagged | 99.9 % of episodes (spikes of 8-20 and biases of 4-8 noise standard deviations) / 0.14 % |
 | latency p95, in the service / over HTTP | 19 ms / 38 ms |
 
 Unsafe outputs (RUL optimistic by more than 20 cycles, or truth below the lower bound) inside injected fault windows,
@@ -191,6 +191,19 @@ Unsafe outputs (RUL optimistic by more than 20 cycles, or truth below the lower 
 | mixed faults | 5.1 % | 2.1 % | 3.5 % | 59 % |
 | critical-sensor faults | 10.1 % | 2.3 % | 9.4 % | 24 % |
 | slow sensor bias | 8.5 % | 0.5 % | 5.8 % | 9 % |
+
+Accuracy on all four sets (E9: final test cycle, RUL capped at 125, five seeds, criteria fixed in
+`docs/protocol.md` before fitting; `results/e9_summary.md`). All 20 accuracy and coverage criteria pass.
+
+| Set (conditions / faults) | RMSE | without engine age | re-implemented published method | published | 90 % coverage, all records / hold-out lives |
+|---|---|---|---|---|---|
+| FD001 (1 / HPC) | 12.20 | 14.59 | 15.88 | 13.26 | 0.915 / 0.857 |
+| FD002 (6 / HPC) | 12.18 | 13.79 | 14.79 | 15.37 | 0.921 / 0.914 |
+| FD003 (1 / HPC, fan) | 12.30 | 15.61 | 15.83 | 13.73 | 0.907 / 0.884 |
+| FD004 (6 / HPC, fan) | 13.47 | 15.43 | 17.08 | 16.85 | 0.937 / 0.909 |
+
+Against uncapped RUL the RMSE on FD002 and FD004 is 24.7 and 25.8: 22 % and 27 % of their test engines have more
+than 125 cycles left.
 
 Sensor faults and system checks on all four sets (E10: hold-out engines of the seed-0 models,
 `results/e10_summary.md`):
@@ -204,21 +217,25 @@ Sensor faults and system checks on all four sets (E10: hold-out engines of the s
 
 **Known limitations**
 
+* Part of the accuracy comes from using the engine's age: without it the RMSE on FD001 and FD003 is higher than the
+  published figure.
+* Coverage is weaker in mid-life; on FD003 it is 0.77 for true RUL 60-100.
 * FD003 and FD004 fail the clean-fallback criterion. The withheld records come mainly from the sensor-bias check
   firing on healthy sensors, and the recovery period after it. Nothing was retuned on these results.
 * On FD002-FD004, 12-21 % of clean records in the last 30 cycles of life are flagged for a sensor.
 
-* The safety gain comes mainly from **withholding** the RUL; among the values still shown it is much smaller. In the ablation, sensor replacement and the bias check
+* The safety gain comes mainly from **withholding** the RUL: values still shown are often unsafe themselves (9.4 % under
+  critical faults; the standalone column covers all records, so the two are not like for like). In the ablation, sensor replacement and the bias check
   lower RMSE but do not lower the unsafe rate (slow bias: 8.5 % standalone, 10.2 % with both, 0.5 % once fallback is added).
 * On clean data the system shows as many unsafe outputs as the model alone (4.7 %); review flags cover only part of them.
 * The review gate catches high-risk records (all with true RUL of 20 or less), but only 20 % of predictions wrong by
   more than 20 cycles. It routes 30 % of records on run-to-failure engines to a person.
 * The interval-based maintenance rule is **no better at timing maintenance** than a point model or a simple trend rule
   when each is tuned the same way; all three beat a fixed schedule.
-* Coverage is met on capped RUL (0.88 even below the cap), but is 0.34 against uncapped RUL and 0.83 on whole hold-out
-  lives (one seed).
+* On FD001 coverage is met on capped RUL (0.88 even below the cap), but is 0.34 against uncapped RUL and 0.86 on whole
+  hold-out lives (five seeds).
 * Fallback is complete after a fault is detected (100 %), but 82 % counted from fault onset.
-* The published baseline was not reproduced (15.75 against 13.26), so no improvement percentage over it is claimed.
+* The published baseline was not reproduced (15.75 against 13.26; 15.20 with a grouped search), so no improvement percentage over it is claimed.
 * Monitoring: the drift check raises a warning (never an alert) on 24 % of clean 20-engine windows, and the
   delayed-label coverage monitor did not fire when four sensors were biased.
 
