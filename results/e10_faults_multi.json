@@ -1,9 +1,16 @@
 {
   "protocol": "docs/protocol.md",
   "smoke": false,
-  "git_commit": "425dda1",
-  "seconds": 605,
+  "git_commit": "b00d83d",
+  "seconds": 3258,
   "cpus": 8,
+  "model_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
   "design": {
     "sizes_sd": {
       "spike": [
@@ -48,207 +55,301 @@
     },
     "min_onset": 25,
     "seed": 10,
-    "data": "hold-out engines of train_* (seed-0 bundles)"
+    "data": "hold-out engines of train_* (each seed's bundle)"
   },
   "criteria": [
     {
       "set": "FD001",
       "criterion": "clean records flagged",
       "required": "<= 5 %",
-      "measured": "0.18%",
+      "measured": "0.40%",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "clean fallback rate",
       "required": "<= 1 %",
-      "measured": "0.00%",
+      "measured": "0.15%",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "fault episode recall, all eight types",
       "required": ">= 95 %",
-      "measured": "99.58% (478/480)",
+      "measured": "98.71% (2369/2400)",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "fallback on every critical fault after the earliest detectable cycle",
       "required": "every record",
-      "measured": "1480/1480 records, 120/120 faults complete",
+      "measured": "7400/7400 records, 600/600 faults complete",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "unknown condition: unseen_operating_condition",
       "required": "every record",
-      "measured": "3833/3833",
+      "measured": "20749/20749",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/13096",
+      "measured": "0/65480",
       "pass": true
     },
     {
       "set": "FD001",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "8 ms",
+      "measured": "10 ms",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "clean records flagged",
       "required": "<= 5 %",
-      "measured": "4.11%",
-      "pass": true
+      "measured": "5.46%",
+      "pass": false
     },
     {
       "set": "FD002",
       "criterion": "clean fallback rate",
       "required": "<= 1 %",
-      "measured": "0.14%",
+      "measured": "0.16%",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "fault episode recall, all eight types",
       "required": ">= 95 %",
-      "measured": "95.99% (1198/1248)",
+      "measured": "96.06% (5994/6240)",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "fallback on every critical fault after the earliest detectable cycle",
       "required": "every record",
-      "measured": "3848/3848 records, 312/312 faults complete",
+      "measured": "19240/19240 records, 1560/1560 faults complete",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "unknown condition: unseen_operating_condition",
       "required": "every record",
-      "measured": "10427/10427",
+      "measured": "53483/53483",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/33991",
+      "measured": "0/169955",
       "pass": true
     },
     {
       "set": "FD002",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "8 ms",
+      "measured": "9 ms",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "clean records flagged",
       "required": "<= 5 %",
-      "measured": "4.79%",
-      "pass": true
+      "measured": "5.46%",
+      "pass": false
     },
     {
       "set": "FD003",
       "criterion": "clean fallback rate",
       "required": "<= 1 %",
-      "measured": "4.14%",
+      "measured": "4.25%",
       "pass": false
     },
     {
       "set": "FD003",
       "criterion": "fault episode recall, all eight types",
       "required": ">= 95 %",
-      "measured": "99.17% (476/480)",
+      "measured": "99.13% (2379/2400)",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "fallback on every critical fault after the earliest detectable cycle",
       "required": "every record",
-      "measured": "1480/1480 records, 120/120 faults complete",
+      "measured": "7400/7400 records, 600/600 faults complete",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "unknown condition: unseen_operating_condition",
       "required": "every record",
-      "measured": "5028/5028",
+      "measured": "25917/25917",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/16596",
+      "measured": "0/82980",
       "pass": true
     },
     {
       "set": "FD003",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "8 ms",
+      "measured": "10 ms",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "clean records flagged",
       "required": "<= 5 %",
-      "measured": "4.68%",
+      "measured": "4.69%",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "clean fallback rate",
       "required": "<= 1 %",
-      "measured": "1.60%",
+      "measured": "1.13%",
       "pass": false
     },
     {
       "set": "FD004",
       "criterion": "fault episode recall, all eight types",
       "required": ">= 95 %",
-      "measured": "98.50% (1182/1200)",
+      "measured": "98.90% (5934/6000)",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "fallback on every critical fault after the earliest detectable cycle",
       "required": "every record",
-      "measured": "3700/3700 records, 300/300 faults complete",
+      "measured": "18500/18500 records, 1500/1500 faults complete",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "unknown condition: unseen_operating_condition",
       "required": "every record",
-      "measured": "11785/11785",
+      "measured": "62307/62307",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "in-range test records (settings only): unseen_operating_condition",
       "required": "none",
-      "measured": "0/41214",
+      "measured": "0/206070",
       "pass": true
     },
     {
       "set": "FD004",
       "criterion": "95th percentile latency",
       "required": "<= 500 ms",
-      "measured": "8 ms",
+      "measured": "7 ms",
       "pass": true
     }
   ],
   "all_criteria_pass": false,
+  "per_seed": {
+    "FD001": {
+      "flagged_share": [
+        0.001826245760500913,
+        0.0037780401416765055,
+        0.006142215922513584,
+        0.0035443037974683543,
+        0.004668741662961316
+      ],
+      "fallback_share": [
+        0.0,
+        0.0004722550177095632,
+        0.0004724781478856603,
+        0.0007594936708860759,
+        0.006002667852378835
+      ],
+      "recall": [
+        0.9958333333333333,
+        0.9875,
+        0.9854166666666667,
+        0.98125,
+        0.9854166666666667
+      ]
+    },
+    "FD002": {
+      "flagged_share": [
+        0.04114318595952815,
+        0.046498754497647385,
+        0.05859741233827114,
+        0.05230627306273063,
+        0.07440948557557651
+      ],
+      "fallback_share": [
+        0.0014385729356478374,
+        0.0016606698034874066,
+        0.002156384774048378,
+        0.0015682656826568266,
+        0.0011203435720287555
+      ],
+      "recall": [
+        0.9599358974358975,
+        0.9647435897435898,
+        0.9591346153846154,
+        0.9567307692307693,
+        0.9623397435897436
+      ]
+    },
+    "FD003": {
+      "flagged_share": [
+        0.0479315831344471,
+        0.03642797668609492,
+        0.04941539819104346,
+        0.07505698469553891,
+        0.06414048059149723
+      ],
+      "fallback_share": [
+        0.04136833731105807,
+        0.01935886761032473,
+        0.04081182439885286,
+        0.05389124063822859,
+        0.05730129390018484
+      ],
+      "recall": [
+        0.9916666666666667,
+        0.9916666666666667,
+        0.9854166666666667,
+        0.9958333333333333,
+        0.9916666666666667
+      ]
+    },
+    "FD004": {
+      "flagged_share": [
+        0.046754348748408996,
+        0.04503792667509482,
+        0.058261624694087,
+        0.04099227328182188,
+        0.04339739615623062
+      ],
+      "fallback_share": [
+        0.016037335596096734,
+        0.010745891276864728,
+        0.017841635746427727,
+        0.007157381049206994,
+        0.0049597024178549285
+      ],
+      "recall": [
+        0.985,
+        0.9866666666666667,
+        0.9933333333333333,
+        0.9891666666666666,
+        0.9908333333333333
+      ]
+    }
+  },
   "sets": {
     "FD001": {
       "engines": 20,
@@ -811,17 +912,17 @@
       },
       "latency_ms": {
         "records": 6833,
-        "p50": 4.857100007939152,
-        "p95": 8.017739997012539,
-        "max": 16.051999991759658,
+        "p50": 5.572400012169965,
+        "p95": 10.32017999968957,
+        "max": 70.96090000413824,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 14.2,
-        "clean replay": 24.1,
-        "critical faults": 32.1,
-        "moved settings": 2.5,
-        "total": 73.5
+        "fault episodes": 15.9,
+        "clean replay": 30.2,
+        "critical faults": 37.0,
+        "moved settings": 3.0,
+        "total": 86.6
       }
     },
     "FD002": {
@@ -1441,17 +1542,17 @@
       },
       "latency_ms": {
         "records": 18227,
-        "p50": 4.93149999238085,
-        "p95": 8.10806999943452,
-        "max": 147.79899999848567,
+        "p50": 5.462200002511963,
+        "p95": 9.09556999540655,
+        "max": 35.445900008198805,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 40.3,
-        "clean replay": 68.0,
-        "critical faults": 90.9,
+        "fault episodes": 40.5,
+        "clean replay": 75.1,
+        "critical faults": 121.7,
         "moved settings": 6.9,
-        "total": 206.9
+        "total": 244.8
       }
     },
     "FD003": {
@@ -2076,17 +2177,17 @@
       },
       "latency_ms": {
         "records": 8028,
-        "p50": 4.961699996783864,
-        "p95": 8.018190009170212,
-        "max": 32.75959999882616,
+        "p50": 7.533150004746858,
+        "p95": 10.919960000319406,
+        "max": 27.1097000077134,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 16.3,
-        "clean replay": 30.9,
-        "critical faults": 45.8,
-        "moved settings": 3.4,
-        "total": 96.8
+        "fault episodes": 25.0,
+        "clean replay": 45.8,
+        "critical faults": 51.8,
+        "moved settings": 3.2,
+        "total": 126.7
       }
     },
     "FD004": {
@@ -2722,17 +2823,17 @@
       },
       "latency_ms": {
         "records": 19285,
-        "p50": 5.023999998229556,
-        "p95": 8.183079998707399,
-        "max": 17.74729999306146,
+        "p50": 4.052000003866851,
+        "p95": 7.047700000111944,
+        "max": 183.28640000254381,
         "model_timeouts": 0
       },
       "seconds": {
-        "fault episodes": 39.9,
-        "clean replay": 75.0,
-        "critical faults": 104.6,
-        "moved settings": 7.4,
-        "total": 227.4
+        "fault episodes": 34.0,
+        "clean replay": 62.8,
+        "critical faults": 85.4,
+        "moved settings": 6.5,
+        "total": 189.2
       }
     }
   }

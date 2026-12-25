@@ -60,7 +60,7 @@ The trained models and results are committed. Rebuilding them takes hours on a l
 .venv\Scripts\python -m scripts.train_multi               # FD001-FD004, five seeds (about 2 hours)
 .venv\Scripts\python -m scripts.eval_multi                # E9 -> results/ (several hours)
 .venv\Scripts\python -m scripts.tune_sensor_thresholds    # sensor-check thresholds of the FD002-FD004 models
-.venv\Scripts\python -m scripts.exp_multi_faults          # E10 -> results/ (about 15 minutes)
+.venv\Scripts\python -m scripts.exp_multi_faults          # E10 -> results/ (about 55 minutes; needs train_multi first)
 ```
 
 The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer` and `safety_officer`. `--demo`
@@ -205,24 +205,25 @@ Accuracy on all four sets (E9: final test cycle, RUL capped at 125, five seeds, 
 Against uncapped RUL the RMSE on FD002 and FD004 is 24.7 and 25.8: 22 % and 27 % of their test engines have more
 than 125 cycles left.
 
-Sensor faults and system checks on all four sets (E10: hold-out engines of the seed-0 models,
-`results/e10_summary.md`):
+Sensor faults and system checks on all four sets (E10: hold-out engines, means over the five seeds as the protocol
+requires, `results/e10_summary.md`; 24 of 28 criteria pass):
 
 | Set | clean records flagged (limit 5 %) | clean records without RUL (limit 1 %) | fault episodes detected (at least 95 %) | critical faults withheld once detectable |
 |---|---|---|---|---|
-| FD001 | 0.18 % | 0.00 % | 99.6 % | 100 % |
-| FD002 | 4.11 % | 0.14 % | 96.0 % | 100 % |
-| FD003 | 4.79 % | **4.14 % (fails)** | 99.2 % | 100 % |
-| FD004 | 4.68 % | **1.60 % (fails)** | 98.5 % | 100 % |
+| FD001 | 0.40 % | 0.15 % | 98.7 % | 100 % |
+| FD002 | **5.46 % (fails)** | 0.16 % | 96.1 % | 100 % |
+| FD003 | **5.46 % (fails)** | **4.25 % (fails)** | 99.1 % | 100 % |
+| FD004 | 4.69 % | **1.13 % (fails)** | 98.9 % | 100 % |
 
 **Known limitations**
 
 * Part of the accuracy comes from using the engine's age: without it the RMSE on FD001 and FD003 is higher than the
   published figure.
 * Coverage is weaker in mid-life; on FD003 it is 0.77 for true RUL 60-100.
-* FD003 and FD004 fail the clean-fallback criterion. The withheld records come mainly from the sensor-bias check
+* FD002 and FD003 flag more than 5 % of clean records, and FD003 and FD004 fail the clean-fallback criterion. The
+  withheld records come mainly from the sensor-bias check
   firing on healthy sensors, and the recovery period after it. Nothing was retuned on these results.
-* On FD002-FD004, 12-21 % of clean records in the last 30 cycles of life are flagged for a sensor.
+* On FD002-FD004, 12-21 % of clean records in the last 30 cycles of life are flagged for a sensor (seed 0).
 
 * The safety gain comes mainly from **withholding** the RUL: values still shown are often unsafe themselves (9.4 % under
   critical faults; the standalone column covers all records, so the two are not like for like). In the ablation, sensor replacement and the bias check
