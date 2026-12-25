@@ -83,13 +83,17 @@ class AuditLog:
                    "dataset": self.versions.get("dataset", "?"), **fields,
                    "prev_hash": self._prev}
             rec["hash"] = self._digest(self._prev, rec)
+            if self.path:                       # a line that could not be written must not become part of the chain
+                with open(self.path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(rec, default=str) + "\n")
             self._prev = rec["hash"]
             self._seq += 1
             self.records.append(rec)
             if self.path:
-                with open(self.path, "a", encoding="utf-8") as f:
-                    f.write(json.dumps(rec, default=str) + "\n")
-                self.head_path.write_text(rec["hash"], encoding="utf-8")   # after the line, never before it
+                try:                            # after the line, never before it; verify() reports a head left behind
+                    self.head_path.write_text(rec["hash"], encoding="utf-8")
+                except OSError:
+                    pass
             return rec
 
     def _read_head(self) -> str | None:

@@ -1,6 +1,10 @@
 """Collate results/*.json into results/summary.md (requirement-traceability table and its caveats)."""
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # so that python -m scripts.summarize finds it too
 from exp_common import RES, load_json
 
 

@@ -262,11 +262,12 @@ def fleet_service():
             if d and e not in reset and (d.model_version, d.calibration_version) != loaded:
                 svc.reset_engine("system", e, "model or calibration changed: fed again", actor=SYSTEM)
     for e in ids:
-        if e in svc.last_cycle or e in reset:
+        if e in reset:
             continue
         g = test[test.engine_id == e].sort_values("cycle").reset_index(drop=True)
         if e == ids[-1]:
             g, _ = critical_scenario(g, SENSORS, b.critical, b.stats, np.random.default_rng(1), "multi_dropout", 0.8, 40)
+        g = g[g.cycle > svc.last_cycle.get(e, 0)]       # all of it, or what an interrupted start had not fed yet
         for _, r in g.iterrows():
             svc.ingest(rec(r))
     store["service"] = svc
@@ -479,10 +480,12 @@ def result_table(table: pd.DataFrame):
 
 # ------------------------------------------------------------------ fleet overview -------------
 def fleet_state(svc) -> pd.DataFrame:
-    """Latest result per engine, most urgent first. A replay has no wall clock: "now" is the last record."""
+    """Latest result per engine, most urgent first. A replay has no wall clock, so "now" is its last record; records
+    stamped with real time (sent through the API) are judged against the clock."""
     with svc.lock:                                       # records may be arriving through the API
         cases = {c["engine_id"]: c["case_id"] for c in svc.queue.open_cases()}
-        latest = [svc.current(eid, svc.last_ts[eid]) for eid in sorted(svc.last_cycle)]
+        latest = [svc.current(eid, time.time() if ts > 1e9 else ts) for eid, ts in sorted(svc.last_ts.items())
+                  if eid in svc.last_cycle]
     rows = []
     for d in latest:
         shown = d.rul is not None

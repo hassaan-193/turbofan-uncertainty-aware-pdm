@@ -219,8 +219,6 @@ def make_server(service, users, host: str = "127.0.0.1", port: int = 8765) -> Th
                 if method == "POST" and parts == ["thresholds"]:
                     b = _object(raw)
                     key, value = _text(b, "name"), float(_number(b, "value"))
-                    if key not in service.thresholds:
-                        raise ValueError("unknown threshold")
                     with service.lock:
                         service.set_threshold(role, key, value, actor=name)
                         thresholds = dict(service.thresholds)

@@ -261,7 +261,9 @@ class PdmService:
             if abs(now_ts - self.last_ts[engine_id]) > CFG.service.stale_after_s:
                 return Decision(engine_id, cyc, FALLBACK, reasons=["stale_data"], stale=True,
                                 message="last result is stale - RUL not current")
-            d = self.decisions[(engine_id, cyc)]
+            d = self.decisions.get((engine_id, cyc))
+            if d is None:                                    # the record was taken in but its result never stored
+                return Decision(engine_id, cyc, FALLBACK, reasons=["no_data"], message=UNAVAILABLE_TEXT)
             if d.rul is not None and self._from_other(d):
                 return Decision(engine_id, cyc, FALLBACK, reasons=["model_changed"],
                                 message="last result is from another model or calibration - RUL not current")

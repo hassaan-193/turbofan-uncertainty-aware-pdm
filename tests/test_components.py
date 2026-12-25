@@ -112,6 +112,18 @@ def test_audit_chain_detects_tampering():
     assert not a.verify()
 
 
+def test_audit_chain_survives_a_line_that_could_not_be_written(tmp_path):
+    """SR-05: a failed append is not counted into the chain, so the log still opens on the next start."""
+    log = AuditLog(tmp_path / "audit.jsonl")
+    log.log("one")
+    real, log.path = log.path, tmp_path                     # a folder: opening it for appending fails
+    with pytest.raises(OSError):
+        log.log("two")
+    log.path = real
+    log.log("three")
+    assert log.verify() and [r["event"] for r in AuditLog(real).records] == ["one", "three"]
+
+
 def test_rbac_rejects_all_20_unauthorised_attempts():
     """SR-06: the 20 predefined unauthorised attempts are all refused and logged."""
     assert len(UNAUTHORISED_ATTEMPTS) == 20
