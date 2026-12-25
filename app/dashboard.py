@@ -1119,7 +1119,8 @@ def require_login():
         st.markdown("## :material/flight: Turbofan Engine Health")
         st.caption("Predictive maintenance decision support. Sign in to continue.")
         if not users.users():
-            st.info("No accounts yet. In a terminal run `python -m scripts.create_users`, then reload."); st.stop()
+            st.info("No accounts yet. In a terminal run `python -m scripts.create_users --demo` (every password is "
+                    "`password`; without `--demo` you choose them), then reload."); st.stop()
         with st.form("login"):
             name = st.text_input("User name", max_chars=MAX_NAME)
             password = st.text_input("Password", type="password")
