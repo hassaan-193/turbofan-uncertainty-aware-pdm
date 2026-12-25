@@ -251,4 +251,5 @@ maintenance-system integration; no certification evidence.
 
 ## Version
 
-Commit / tag: recorded at submission (see report appendix).
+Code and results: commit `85345a8a68f8fde77eac1ce9e20dfb368d6359c4` (the commit after it only adds this line).
+Release tag and final commit ID: see the report appendix.
