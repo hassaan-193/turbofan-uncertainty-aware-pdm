@@ -257,7 +257,7 @@ def run_e7(train, test):
             svc.connector.up = not (100 <= k < 160)
             svc.ingest(make_record(r, SENSORS))
             k += 1
-            if k % 100 == 0:
+            if k % 20 == 0:                              # often enough to show the outage of records 100-160
                 m, al = om.operations(svc, svc.last_cycle)
                 trace.append({"records": k, "fallback_rate": round(m["fallback_rate"], 3), "outbox": m["outbox_backlog"],
                               "availability": round(m["availability"], 3), "alerts": [(a.name, a.severity, a.owner) for a in al]})
