@@ -1,10 +1,11 @@
 """E10: sensor faults and system checks on FD001-FD004 (docs/protocol.md). Writes results/e10_faults_multi.json and
 results/e10_summary.md.
 
-Each set runs its seed-0 bundle as the service loads it, with the sensor thresholds it holds (FD002-FD004 after
-scripts/tune_sensor_thresholds.py; FD001 the configured ones). Only the training files are read: the faults go into the
-raw readings of the bundle's hold-out engines, late in life (true RUL at the onset at most 125), sized in per-condition
-standard deviations. Nothing is tuned here.
+Each set runs all five seeds' bundles as the service loads them: seed 0 is the committed bundle, seeds 1-4 come from
+models/archive/multi/ (python -m scripts.train_multi). The protocol judges the criteria on five-seed means; the detailed
+tables are seed 0's. The sensor thresholds are those a bundle holds, else the configured ones (the same values). Only
+the training files are read: the faults go into the raw readings of each bundle's hold-out engines, late in life (true
+RUL at the onset at most 125), sized in per-condition standard deviations. Nothing is tuned here.
 
     python -m scripts.exp_multi_faults             # all four sets
     python -m scripts.exp_multi_faults --smoke     # 2 engines per set, written to a new temporary folder
@@ -29,8 +30,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))      # allow `import ex
 
 from exp_common import RES, load_bundle, make_record, monitor_config, monitor_inputs     # noqa: E402
 from exp_system import CRITICAL_KINDS, EARLIEST                                          # noqa: E402
-from train_multi import git_commit, read_train                                           # noqa: E402
-from pdm.config import CFG                                                               # noqa: E402
+from train_multi import bundle_path, git_commit, read_train                              # noqa: E402
+from pdm.artifact import Bundle                                                            # noqa: E402
+from pdm.config import CFG, ROOT                                                         # noqa: E402
 from pdm.data import load_set                                                            # noqa: E402
 from pdm.faults import (ALL_TYPES, CYCLE_S, FAULT_TYPES, apply_episodes, critical_scenario,   # noqa: E402
                         make_episodes, raw_scale)
@@ -246,12 +248,13 @@ def _clean(d: pd.DataFrame) -> dict:
             "fallback_share": _share(d["status"] == FALLBACK), "review_share": _share(d["status"] == REVIEW)}
 
 
-def evaluate(name: str, engines_limit: int | None, repeats: int, critical_repeats: int) -> dict:
+def evaluate(name: str, engines_limit: int | None, repeats: int, critical_repeats: int, seed: int = 0,
+             models: Path | None = None) -> dict:
     t0 = time.time()
-    b = load_bundle(name)
-    if b.versions.get("dataset") != name or b.split["seed"] != 0:
-        raise SystemExit(f"the {name} bundle is not the seed-0 bundle of {name}")
-    if name != "FD001" and "sensor_threshold_choice" not in b.meta:
+    b = load_bundle(name) if seed == 0 else Bundle.load(bundle_path(models, name, seed))
+    if b.versions.get("dataset") != name or b.split["seed"] != seed:
+        raise SystemExit(f"the {name} bundle is not the seed-{seed} bundle of {name}")
+    if seed == 0 and name != "FD001" and "sensor_threshold_choice" not in b.meta:
         raise SystemExit(f"the {name} bundle has no sensor thresholds yet: run python -m scripts.tune_sensor_thresholds")
     rules = monitor_config(b)
     train = read_train(name)
@@ -266,7 +269,7 @@ def evaluate(name: str, engines_limit: int | None, repeats: int, critical_repeat
         start = time.time()
         out = f(*args)
         seconds[key] = round(time.time() - start, 1)
-        print(f"  {name} {key}: {seconds[key]} s", flush=True)
+        print(f"  {name} seed {seed} {key}: {seconds[key]} s", flush=True)
         return out
 
     episodes = timed("fault episodes", fault_episodes, b, rules, engines, sd, rng, repeats)
@@ -317,8 +320,27 @@ def evaluate(name: str, engines_limit: int | None, repeats: int, critical_repeat
                        "p95": float(np.quantile(latency, 0.95)), "max": float(latency.max()), "model_timeouts": timeouts},
         "seconds": {**seconds, "total": round(time.time() - t0, 1)},
     }
-    out["criteria"] = criteria(name, out)
     return out
+
+
+def over_seeds(runs: list[dict]) -> dict:
+    """What criteria() reads, over the seeds' runs: rates and latency are means of the seeds, counts are sums."""
+    def mean(f):
+        return float(np.mean([f(r) for r in runs]))
+
+    def total(part, *keys):
+        return {k: int(sum(part(r)[k] for r in runs)) for k in keys}
+
+    return {
+        "clean": {k: mean(lambda r: r["clean"][k]) for k in ("flagged_share", "fallback_share")},
+        "episodes": {"all_types": {"recall": mean(lambda r: r["episodes"]["all_types"]["recall"]),
+                                   **total(lambda r: r["episodes"]["all_types"], "detected", "episodes")}},
+        "critical_faults": total(lambda r: r["critical_faults"], "fallback_after_detectable",
+                                 "records_after_detectable", "faults_fully_covered", "faults"),
+        "unseen_condition": total(lambda r: r["unseen_condition"], "moved_flagged", "moved_records",
+                                  "test_flagged_unseen", "test_records"),
+        "latency_ms": {"p95": mean(lambda r: r["latency_ms"]["p95"])},
+    }
 
 
 def criteria(name: str, s: dict) -> list[dict]:
@@ -354,12 +376,19 @@ def summary(report: dict) -> str:
     out = ["# E10: sensor faults and system checks, FD001-FD004 (auto-generated by scripts/exp_multi_faults.py)", ""]
     if report["smoke"]:
         out += ["**Smoke run on a few engines. None of these numbers is a result.**", ""]
-    out += [f"Hold-out engines of each set's seed-0 bundle, from the training files. Code at {report['git_commit']}; "
+    seeds = ", ".join(map(str, report["model_seeds"]))
+    out += [f"Success criteria: means over seeds {seeds} (docs/protocol.md), each seed's bundle on its own hold-out "
+            f"engines, from the training files; counts are summed over the seeds. Code at {report['git_commit']}; "
             f"{report['seconds'] / 60:.0f} minutes. The protocol sets these criteria for FD002-FD004; FD001 is measured "
-            "the same way for comparison.", "",
+            "the same way for comparison. The tables after \"Per seed\" are seed 0, the models in the repository.", "",
             "## Success criteria", "", "| Set | Criterion | Required | Measured | Status |", "|---|---|---|---|---|"]
     out += [f"| {r['set']} | {r['criterion']} | {r['required']} | {r['measured']} | {'PASS' if r['pass'] else 'FAIL'} |"
             for r in report["criteria"]]
+    out += ["", "## Per seed", "",
+            "| Set | Clean records flagged | Clean fallback | Fault episode recall |", "|---|---|---|---|"]
+    out += [f"| {name} | " + " | ".join(", ".join(_pct(v, d) for v in values[key]) for key, d in
+                                        (("flagged_share", 2), ("fallback_share", 2), ("recall", 1))) + " |"
+            for name, values in report["per_seed"].items()]
     out += ["", "## Sensor thresholds", "",
             "Rule: smallest value on E3's grid that flags at most 0.5 % of clean calibration records (seed 0).", "",
             "| Set | spike_z | stuck_k | bias_z | Passing the rule | Clean calibration records flagged | "
@@ -457,20 +486,34 @@ def _plain(o):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--smoke", action="store_true", help="2 engines per set, one repeat, into a new temporary folder")
-    smoke = parser.parse_args().smoke
+    parser.add_argument("--smoke", action="store_true",
+                        help="seed 0, 2 engines per set, one repeat, into a new temporary folder")
+    parser.add_argument("--models", type=Path, default=ROOT / "models",
+                        help="the folder scripts.train_multi wrote to (its archive/multi/ holds seeds 1-4)")
+    args = parser.parse_args()
+    smoke = args.smoke
     t0 = time.time()
     out_dir = Path(tempfile.mkdtemp(prefix="pdm-e10-smoke-")) if smoke else RES
     limit, repeats, critical_repeats = (2, 1, 1) if smoke else (None, REPEATS, CRITICAL_REPEATS)
-    sets = {name: evaluate(name, limit, repeats, critical_repeats) for name in SETS}
-    checks = [r for s in sets.values() for r in s.pop("criteria")]
+    seeds = [0] if smoke else list(CFG.split.seeds)
+    missing = [p for name in SETS for seed in seeds[1:] if not (p := bundle_path(args.models, name, seed)).is_file()]
+    if missing:
+        raise SystemExit(f"{len(missing)} seed bundles are missing, e.g. {missing[0]}: run python -m scripts.train_multi")
+    runs = {name: [evaluate(name, limit, repeats, critical_repeats, seed, args.models) for seed in seeds]
+            for name in SETS}
+    sets = {name: r[0] for name, r in runs.items()}
+    checks = [row for name in SETS for row in criteria(name, over_seeds(runs[name]))]
+    per_seed = {name: {"flagged_share": [r["clean"]["flagged_share"] for r in rs],
+                       "fallback_share": [r["clean"]["fallback_share"] for r in rs],
+                       "recall": [r["episodes"]["all_types"]["recall"] for r in rs]} for name, rs in runs.items()}
     report = {"protocol": "docs/protocol.md", "smoke": smoke, "git_commit": git_commit(),
-              "seconds": round(time.time() - t0), "cpus": os.cpu_count(),
+              "seconds": round(time.time() - t0), "cpus": os.cpu_count(), "model_seeds": seeds,
               "design": {"sizes_sd": {"spike": SPIKE_SD, "bias": BIAS_SD, "critical_bias": CRITICAL_BIAS_SD},
                          "noise_to_sd": NOISE_TO_SD, "rul_bands": BANDS, "repeats": repeats,
                          "critical_repeats": critical_repeats, "critical_durations": CRITICAL, "min_onset": MIN_ONSET,
-                         "seed": SEED, "data": "hold-out engines of train_* (seed-0 bundles)"},
-              "criteria": checks, "all_criteria_pass": all(r["pass"] for r in checks), "sets": sets}
+                         "seed": SEED, "data": "hold-out engines of train_* (each seed's bundle)"},
+              "criteria": checks, "all_criteria_pass": all(r["pass"] for r in checks), "per_seed": per_seed,
+              "sets": sets}
     (out_dir / "e10_faults_multi.json").write_text(json.dumps(report, indent=2, default=_plain), encoding="utf-8")
     (out_dir / "e10_summary.md").write_text(summary(report), encoding="utf-8")
     print(f"{sum(r['pass'] for r in checks)}/{len(checks)} criteria pass; outputs in {out_dir} ({report['seconds']} s)")
