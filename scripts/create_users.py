@@ -1,6 +1,6 @@
 """Create dashboard / API accounts in runtime/users.json (ignored by git).
 
-python -m scripts.create_users          asks for a password for each of the five roles
+python -m scripts.create_users          asks for a password for each of the six roles
 python -m scripts.create_users --demo   gives every account the password "password" (local demonstration only)
 """
 from __future__ import annotations

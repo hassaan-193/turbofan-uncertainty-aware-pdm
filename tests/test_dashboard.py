@@ -174,6 +174,33 @@ def test_an_outcome_is_recorded_once(dashboard):
         assert said in [e.value for e in (*at.success, *at.error)]
 
 
+def test_walkthrough_is_offered_to_the_reviewer_and_to_whoever_is_assigned(dashboard):
+    assert "Walkthrough" not in pages(login(dashboard, "maintenance_engineer"))
+
+    lead = open_page(login(dashboard, "safety_officer"), "Walkthrough")
+    lead.multiselect[0].set_value(["maintenance_engineer"])
+    button(lead, "Save assignment").click()
+    lead.run()
+
+    at = open_page(login(dashboard, "maintenance_engineer"), "Walkthrough")
+    next(s for s in at.selectbox if s.label == "Did you complete it?").set_value("yes")
+    button(at, "Save T1").click()
+    at.run()
+    assert at.error                                                  # no answer is taken without what was chosen
+    next(s for s in at.selectbox if s.label == "Did you complete it?").set_value("yes")
+    at.text_area[0].input("=inspect the first engine")
+    next(s for s in at.selectbox if s.label.startswith("How clear")).set_value(5)
+    button(at, "Save T1").click()
+    at.run()
+    assert not at.exception and "Saved." in [s.value for s in at.success]
+
+    reviewer = open_page(login(dashboard, "reviewer"), "Walkthrough")
+    assert not reviewer.multiselect and not reviewer.dataframe       # no reference actions for a participant
+    answers = open_page(login(dashboard, "safety_officer"), "Walkthrough").dataframe[0].value
+    assert answers["User"].tolist() == ["maintenance_engineer"]
+    assert answers["Chosen action"].item() == "'=inspect the first engine" and answers["Agreement"].item() == ""
+
+
 def test_a_second_copy_of_the_app_is_refused(second_app):
     """Two writers would break the audit chain. A cleared cache is no second copy."""
     other = lock_folder(second_app / "runtime" / "dashboard")    # what another running copy holds

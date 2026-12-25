@@ -13,7 +13,9 @@ record sheet. Fill it in only from real sessions.
 
 1. Create the demo accounts once: `.venv\Scripts\python -m scripts.create_users --demo`.
 2. Start the dashboard: `.venv\Scripts\streamlit run app/dashboard.py`.
-3. Sign in as `maintenance_engineer` (password `password`); for T6 sign in as `safety_officer`.
+3. The participant signs in as `reviewer` (password `password`) and answers on the **Walkthrough** page. To ask someone
+   who already has an account, sign in as `safety_officer` and assign them on that page. T6 needs `safety_officer`.
+   Give each participant their own account, or download the answers before the next one saves over them.
 4. Do not explain the screens beyond "this shows the remaining useful life of a fleet of engines".
 
 ## Tasks (about 20 minutes)
@@ -34,7 +36,11 @@ record sheet. Fill it in only from real sessions.
 - **Time:** seconds from reading the task to the answer.
 - **Clarity:** 1 (unclear) to 5 (clear), rated by the participant, with their words if 3 or lower.
 
-## Record sheet (copy one per participant)
+The Walkthrough page records completion, the chosen action, clarity, comments and whether the participant accepts the
+review thresholds. The facilitator (`safety_officer`) rates agreement there afterwards and downloads the answers as CSV.
+Time is not recorded by the page: note it by hand.
+
+## Record sheet (on paper, instead of the page)
 
 Participant role and experience: ______________________  Date: __________  Simulated: yes / no
 

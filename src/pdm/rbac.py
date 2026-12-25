@@ -8,7 +8,10 @@ PERMISSIONS: dict[str, set[str]] = {
     # no record_outcome: whoever builds the model must not write the outcomes it is judged against
     "ml_engineer": {"view", "export_audit", "retrain_model"},
     "safety_officer": {"view", "acknowledge", "request_inspection", "refer_safety", "close_case",
-                       "override_recommendation", "change_threshold", "export_audit", "record_outcome", "reset_engine"},
+                       "override_recommendation", "change_threshold", "export_audit", "record_outcome", "reset_engine",
+                       "assign_walkthrough"},
+    # a person asked to try the system (docs/walkthrough.md): reads it and answers the walkthrough, nothing else
+    "reviewer": {"view", "walkthrough"},
 }
 # Note: no role may override a FALLBACK suppression; the prototype never authorises operation.
 

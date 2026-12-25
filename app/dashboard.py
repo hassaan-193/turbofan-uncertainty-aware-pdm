@@ -1,6 +1,7 @@
 """Operator dashboard (Streamlit).  Run:  streamlit run app/dashboard.py
 
-Pages: Fleet overview | Engine analysis | Upload engine data (RBAC) | Review queue (RBAC) | Monitoring | Evaluation.
+Pages: Fleet overview | Engine analysis | Upload engine data (RBAC) | Review queue (RBAC) | Monitoring | Evaluation |
+Walkthrough (RBAC or assigned).
 Layout goes from overview to detail, as asset-health dashboards do. Following the ISA-101 high-performance HMI
 idea, normal states are grey and colour marks only what needs attention, always with an icon and a word.
 The HTTP API (pdm.api, this machine only) runs in this process on the same service as the pages.
@@ -36,6 +37,7 @@ from pdm.rbac import AccessDenied, authorize, is_allowed                        
 from pdm.regimes import SETTINGS, Regimes                                       # noqa: E402
 from pdm.review import ACTION_TO_STATUS, PROTECTED                              # noqa: E402
 from pdm.service import UNAVAILABLE_TEXT, PdmService, StandaloneModel           # noqa: E402
+from pdm.walkthrough import TASKS, Walkthrough                                  # noqa: E402
 
 st.set_page_config(page_title="Turbofan Engine Health", page_icon=":material/flight:", layout="wide")
 BUNDLE_PATH = ROOT / "models" / "pdm_bundle.joblib"
@@ -1104,6 +1106,150 @@ def page_eval():
                 st.image(str(f), width="stretch")
 
 
+# ------------------------------------------------------------------ walkthrough ----------------
+DONE = ("yes", "with help", "no", "not my role")
+AGREEMENT = ("yes", "partly", "no")
+
+
+@st.cache_resource
+def walkthrough_store():
+    return Walkthrough(RUNTIME / "walkthrough.json")
+
+
+def is_participant(name: str, role: str) -> bool:
+    return is_allowed(role, "walkthrough") or name in walkthrough_store().read()["assigned"]
+
+
+def choice(label: str, options, saved, key: str):
+    """A select box that starts on the saved answer, or empty: no answer is suggested."""
+    return st.selectbox(label, options, index=options.index(saved) if saved in options else None, key=key)
+
+
+def save_answers(name: str, part: str, answers: dict):
+    walkthrough_store().save(name, part, answers)
+    fleet_service().audit.log("walkthrough_saved", actor=name, reason=part)
+    st.session_state["walk_done"] = "Saved."
+    st.rerun()
+
+
+def participant_cards(name: str):
+    mine = walkthrough_store().read()["sessions"].get(name, {})
+    saved = sum(t in mine for t, *_ in TASKS)
+    st.progress(saved / len(TASKS), text=f"{saved} of {len(TASKS)} tasks saved. Save before you open another page.")
+    if done := st.session_state.pop("walk_done", None):
+        st.success(done)
+
+    with st.container(border=True, key="card_walk_about"):
+        st.markdown("**About you**")
+        with st.form(f"walk_about_{name}", border=False):
+            about = mine.get("about", {})
+            job = st.text_input("Your job and experience", about.get("job", ""), max_chars=200)
+            kind = choice("Are you an engineer or safety person, or a team member standing in?",
+                          ("engineer or safety person", "team member (simulated)"), about.get("kind"), f"walk_kind_{name}")
+            if st.form_submit_button("Save about you"):
+                if job.strip() and kind:
+                    save_answers(name, "about", {"job": job.strip(), "kind": kind})
+                st.error("Fill in both fields.")
+
+    with st.container(border=True, key="card_walk_task"):
+        st.markdown("**Tasks**")
+        task = st.segmented_control("Task", [t for t, *_ in TASKS], default="T1", required=True, key=f"walk_task_{name}")
+        st.markdown(next(text for t, text, _ in TASKS if t == task))
+        old = mine.get(task, {})
+        with st.form(f"walk_{name}_{task}", border=False):
+            completed = choice("Did you complete it?", DONE, old.get("completed"), f"walk_completed_{name}_{task}")
+            action = st.text_area("What did you choose to do, and why?", old.get("action", ""), max_chars=1000)
+            clarity = choice("How clear was the screen? (1 unclear, 5 clear)", (1, 2, 3, 4, 5), old.get("clarity"),
+                             f"walk_clarity_{name}_{task}")
+            comment = st.text_area("Comments (needed if clarity is 3 or lower)", old.get("comment", ""), max_chars=1000)
+            if st.form_submit_button(f"Save {task}", type="primary"):
+                if not completed or (completed != "not my role" and not (action.strip() and clarity)):
+                    st.error("Say whether you completed it, what you chose and how clear it was.")
+                elif clarity and clarity <= 3 and not comment.strip():
+                    st.error("Add a comment: say what was unclear.")
+                else:
+                    save_answers(name, task, {"completed": completed, "action": action.strip(), "clarity": clarity,
+                                              "comment": comment.strip(), "at": time.strftime("%Y-%m-%d %H:%M")})
+
+    with st.container(border=True, key="card_walk_final"):
+        st.markdown("**Last questions**")
+        limits = fleet_service().thresholds
+        st.caption("Results go to a person at these limits: " + "; ".join(
+            f"{label.lower()}: {limits[key]:g}" for key, (label, *_) in THRESHOLDS.items()) + ".")
+        with st.form(f"walk_final_{name}", border=False):
+            final = mine.get("final", {})
+            accept = choice("Do you accept these limits?", ("yes", "with changes", "no"), final.get("accept"),
+                            f"walk_accept_{name}")
+            why = st.text_area("What would you change, and why?", final.get("why", ""), max_chars=1000)
+            risky = st.text_area("What was confusing, missing or risky?", final.get("risky", ""), max_chars=2000)
+            if st.form_submit_button("Save last questions"):
+                if not accept or (accept != "yes" and not why.strip()):
+                    st.error("Answer the first question, and say why if you do not accept the limits as they are.")
+                else:
+                    save_answers(name, "final", {"accept": accept, "why": why.strip(), "risky": risky.strip()})
+
+
+def answer_rows(sessions: dict) -> pd.DataFrame:
+    """One row per saved task, with what the participant said about themselves and the limits."""
+    rows = []
+    for user, parts in sorted(sessions.items()):
+        about, final = parts.get("about", {}), parts.get("final", {})
+        for task, _, reference in TASKS:
+            if a := parts.get(task):
+                text = {"Job": about.get("job", ""), "Chosen action": a["action"], "Comment": a["comment"],
+                        "Limits reason": final.get("why", ""), "Confusing or risky": final.get("risky", "")}
+                rows.append({"User": user, "Session": about.get("kind", "not said"), "Task": task,
+                             "Completed": a["completed"], "Clarity": a["clarity"], "Agreement": a.get("agreement", ""),
+                             "Reference action": reference, "Accepts limits": final.get("accept", ""),
+                             "Saved": a["at"], **{k: plain_text(v) for k, v in text.items()}})
+    return pd.DataFrame(rows).astype({"Clarity": "Int64"}) if rows else pd.DataFrame()
+
+
+def facilitator_cards(name: str, role: str):
+    store, svc = walkthrough_store(), fleet_service()
+    data = store.read()
+    with st.container(border=True, key="card_walk_assign"):
+        st.markdown("**Who is asked to review**  \nThey see the questions on this page. The `reviewer` account always does.")
+        if done := st.session_state.pop("assigned", None):
+            st.success(done)
+        accounts = user_store().users()
+        others = sorted(u for u, v in accounts.items() if not is_allowed(v["role"], "walkthrough"))
+        chosen = st.multiselect("Assign to", others, [u for u in data["assigned"] if u in others])
+        if st.button("Save assignment", icon=":material/person_add:"):
+            authorize(role, "assign_walkthrough", svc.audit, name)
+            store.assign(chosen)
+            svc.audit.log("walkthrough_assigned", actor=name, reason=", ".join(chosen) or "nobody")
+            st.session_state["assigned"] = "Assignment saved."; st.rerun()
+
+    with st.expander("Answers (facilitator only: shows the reference actions, so keep it closed during a session)",
+                     icon=":material/fact_check:"):
+        table = answer_rows(data["sessions"])
+        if table.empty:
+            st.caption("No answers yet."); return
+        st.dataframe(table, hide_index=True, width="stretch")
+        st.download_button("Download answers (CSV)", table.to_csv(index=False), file_name="walkthrough_answers.csv",
+                           mime="text/csv", icon=":material/download:")
+        c1, c2 = st.columns(2)
+        row = c1.selectbox("Answer to rate", list(zip(table.User, table.Task)), format_func=" - ".join)
+        agreement = c2.selectbox("Agrees with the reference action?", AGREEMENT, index=None)
+        if st.button("Save rating") and agreement:
+            authorize(role, "assign_walkthrough", svc.audit, name)
+            store.rate(*row, agreement)
+            svc.audit.log("walkthrough_rated", actor=name, reason=f"{row[0]} {row[1]}: {agreement}")
+            st.rerun()
+
+
+def page_walkthrough():
+    name, role = st.session_state["user"]
+    st.subheader("Walkthrough")
+    st.caption("Try the system on six tasks and say what you would do. There are no right answers to guess: we are "
+               "testing the screens, not you. Simulated data.")
+    if is_participant(name, role):
+        participant_cards(name)
+    if is_allowed(role, "assign_walkthrough"):
+        facilitator_cards(name, role)
+
+
 # ------------------------------------------------------------------ frame ----------------------
 def require_login():
     """Stop the page here until someone has logged in. Returns (user name, role)."""
@@ -1165,6 +1311,8 @@ pages = [
 ]
 if is_allowed(_role, "ingest"):
     pages.insert(2, st.Page(page_upload, title="Upload engine data", icon=":material/upload_file:", url_path="upload"))
+if is_participant(_name, _role) or is_allowed(_role, "assign_walkthrough"):
+    pages.append(st.Page(page_walkthrough, title="Walkthrough", icon=":material/rate_review:", url_path="walkthrough"))
 page = st.navigation(pages, position="top")
 header(_name, _role)
 page.run()

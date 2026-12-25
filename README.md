@@ -23,7 +23,7 @@ standalone model, a re-implemented published method and non-AI rules, then train
 | `samples/` | small engine files to try on the upload screen (log in as `data_engineer`) |
 | `tests/` | component, integration, system and dashboard tests |
 | `results/` | JSON/CSV results, figures, `summary.md` (requirement traceability) |
-| `docs/` | architecture, `protocol.md` (evaluation plan fixed before the FD002-FD004 results), `walkthrough.md` (engineer walkthrough, not yet run) |
+| `docs/` | architecture, `protocol.md` (evaluation plan fixed before the FD002-FD004 results), `walkthrough.md` (engineer walkthrough, not yet run; answered on the dashboard's Walkthrough page) |
 | `config.yaml` | thresholds, seeds and hyper-parameters |
 
 ## Install (Python 3.12+; tested on 3.14.8, Windows 11, CPU only)
@@ -63,8 +63,9 @@ The trained models and results are committed. Rebuilding them takes hours on a l
 .venv\Scripts\python -m scripts.exp_multi_faults          # E10 -> results/ (about 55 minutes; needs train_multi first)
 ```
 
-The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer` and `safety_officer`. `--demo`
-gives all five the password `password`, for local demonstration only; run `create_users` without it to choose your own.
+The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer`, `safety_officer` and `reviewer`
+(for the engineer walkthrough).
+`--demo` gives all six the password `password`, for local demonstration only; run `create_users` without it to choose your own.
 Accounts are kept, hashed, in `runtime/users.json` (ignored by git). A locked account opens again after a restart.
 Streamlit also lets other computers on the same network open the dashboard, so on a shared network choose your own
 passwords.
@@ -246,8 +247,8 @@ Demonstrated: the pipeline running on one workstation (ingest, validate, infer, 
 injected faults, outages, restarts and drift.
 
 Not done: no walkthrough or study with maintenance engineers or other domain experts has been held (the protocol and
-record sheet are in `docs/walkthrough.md`); no validation on real engine data; no TLS, identity provider, backup or
-maintenance-system integration; no certification evidence.
+the Walkthrough page are ready, see `docs/walkthrough.md`); no validation on real engine data; no TLS, identity
+provider, backup or maintenance-system integration; no certification evidence.
 
 ## Version
 
