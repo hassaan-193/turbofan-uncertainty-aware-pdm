@@ -20,7 +20,7 @@ standalone model, a re-implemented published method and non-AI rules, then train
 | `app/dashboard.py` | operator dashboard: login, fleet overview, engine replay with injected faults, upload of your own engine records, review queue, monitoring and review thresholds, results |
 | `scripts/` | `download_data`, `train`, `run_experiments` (E1-E8, FD001), `train_multi` and `eval_multi` (E9, FD001-FD004), `tune_sensor_thresholds` and `exp_multi_faults` (E10), `make_samples`, `create_users`, `serve` (API), `ops` (rollback, retention), `make_architecture` |
 | `models/` | trained models: `pdm_bundle.joblib` (FD001), `pdm_bundle_fd002/3/4.joblib` |
-| `samples/` | small engine files to try on the upload screen (log in as `data_engineer`) |
+| `samples/` | small engine files to try on the upload screen (any user) |
 | `tests/` | component, integration, system and dashboard tests |
 | `results/` | JSON/CSV results, figures, `summary.md` (requirement traceability) |
 | `docs/` | architecture, `protocol.md` (evaluation plan fixed before the FD002-FD004 results), `walkthrough.md` (engineer walkthrough, not yet run; answered on the dashboard's Walkthrough page) |
@@ -62,6 +62,9 @@ The trained models and results are committed. Rebuilding them takes hours on a l
 .venv\Scripts\python -m scripts.tune_sensor_thresholds    # sensor-check thresholds of the FD002-FD004 models
 .venv\Scripts\python -m scripts.exp_multi_faults          # E10 -> results/ (about 55 minutes; needs train_multi first)
 ```
+
+**Access:** every account may take every action (`OPEN_ACCESS = True` in `src/pdm/rbac.py`); log-in and the audit log stay.
+The roles named below apply with it set to `False`, which is how the SR-06 results were measured.
 
 The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer`, `safety_officer` and `reviewer`
 (for the engineer walkthrough).

@@ -13,6 +13,9 @@ PERMISSIONS: dict[str, set[str]] = {
     # a person asked to try the system (docs/walkthrough.md): reads it and answers the walkthrough, nothing else
     "reviewer": {"view", "walkthrough"},
 }
+# Every account may take every action above; log-in and the audit log stay. False restores the restrictions by role
+# (requirement SR-06, which the tests and experiments measure with this off).
+OPEN_ACCESS = True
 # Note: no role may override a FALLBACK suppression; the prototype never authorises operation.
 
 
@@ -21,6 +24,8 @@ class AccessDenied(PermissionError):
 
 
 def is_allowed(role: str, action: str) -> bool:
+    if OPEN_ACCESS:                                     # still nothing for an unknown role, or that no role has
+        return role in PERMISSIONS and any(action in granted for granted in PERMISSIONS.values())
     return action in PERMISSIONS.get(role, set())
 
 

@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 
-from .rbac import AccessDenied, authorize
+from .rbac import AccessDenied, authorize, is_allowed
 
 STATUSES = ("open", "acknowledged", "inspection_requested", "referred_safety", "overridden", "closed")
 ACTION_TO_STATUS = {"acknowledge": "acknowledged", "request_inspection": "inspection_requested",
@@ -92,7 +92,7 @@ class ReviewQueue:
         row = self._get(case_id)
         if row["status"] == "closed":
             why = "closed cases are not changed; a new one is opened if the problem is still there"
-        elif row["status"] in PROTECTED and role != "safety_officer":
+        elif row["status"] in PROTECTED and not is_allowed(role, "close_case"):
             why = f"only a safety officer may change a case that is {row['status'].replace('referred_safety', 'referred to safety')}"
         else:
             return row

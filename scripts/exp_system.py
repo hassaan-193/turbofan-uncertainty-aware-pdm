@@ -13,6 +13,7 @@ from pdm.audit import AuditLog
 from pdm.config import CFG
 from pdm.faults import apply_episodes, critical_scenario, make_episodes
 from pdm.features import SENSORS
+from pdm import rbac
 from pdm.rbac import UNAUTHORISED_ATTEMPTS, AccessDenied, authorize, is_allowed
 from pdm.service import (DUPLICATE, FALLBACK, NORMAL, QUARANTINED, REVIEW, MaintenanceConnector, PdmService,
                          StandaloneModel)
@@ -226,6 +227,7 @@ def _sr05(b, frames):
 def _sr06():
     audit = AuditLog()
     denied = 0
+    rbac.OPEN_ACCESS = False              # SR-06 measures the restrictions by role
     for role, action in UNAUTHORISED_ATTEMPTS:
         try:
             authorize(role, action, audit, "attacker")

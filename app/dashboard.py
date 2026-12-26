@@ -33,7 +33,7 @@ from pdm.data import label_test, label_train, load_fd001, read_upload           
 from pdm.faults import apply_episodes, critical_scenario, make_episodes         # noqa: E402
 from pdm.features import SENSORS                                                # noqa: E402
 from pdm.monitor import OperationalMonitor                                      # noqa: E402
-from pdm.rbac import AccessDenied, authorize, is_allowed                        # noqa: E402
+from pdm.rbac import PERMISSIONS, AccessDenied, authorize, is_allowed               # noqa: E402
 from pdm.regimes import SETTINGS, Regimes                                       # noqa: E402
 from pdm.review import ACTION_TO_STATUS, PROTECTED                              # noqa: E402
 from pdm.service import UNAVAILABLE_TEXT, PdmService, StandaloneModel           # noqa: E402
@@ -48,7 +48,7 @@ MODELS = {"FD001": BUNDLE_PATH, **{n: ROOT / "models" / f"pdm_bundle_{n.lower()}
 MODEL_NOTE = {"FD001": "one operating condition, one fault type", "FD002": "six operating conditions, one fault type",
               "FD003": "one operating condition, two fault types", "FD004": "six operating conditions, two fault types"}
 # the model an upload gets, best first: by whether its records show several operating conditions
-AUTO_MODEL = {False: ("FD003", "FD001"), True: ("FD004", "FD002", "FD001")}
+AUTO_MODEL = {False: ("FD001", "FD003"), True: ("FD004", "FD002", "FD001")}
 MAX_REPLAY = 20_000                       # records run from one upload (a few minutes of work)
 SYSTEM = "system: model update"           # who the audit log names for a reset that no person asked for
 SCENARIOS = {"clean": "Clean", "faults": "Mixed faults", "dropout": "Sensor dropout", "stuck": "Stuck sensors",
@@ -530,7 +530,7 @@ def page_overview():
     threshold = svc.thresholds["risk_lb"]
     st.caption(f"Latest result for each of the {len(df)} engines the service holds, most urgent first: the demonstration "
                f"fleet (test engines chosen with hindsight to show every path; engine {demo_fleet(load()[1])[-1]} has a "
-               "sensor dropout added on purpose) and any engine sent to the API.")
+               "sensor dropout added on purpose) and any engine uploaded or sent to the API.")
     status_tiles("Engines monitored", df)
     with st.container(border=True, key="card_fleet"):
         st.markdown(f"**Remaining useful life by engine**  \nEstimate and 90 % interval; {RUL_CAP} means {RUL_CAP} or more. "
@@ -704,12 +704,34 @@ def run_upload(data: pd.DataFrame, b, thresholds: dict):
     return replay_table(rows), no_baseline
 
 
+def add_to_fleet(data: pd.DataFrame, name: str):
+    """Feed an upload into the fleet's service, so that every page counts it. Records it already holds unchanged are
+    skipped; an engine number it holds with other readings is reset first. Returns (records added, engines replaced)."""
+    svc, added, replaced = fleet_service(), 0, []
+    bar = st.progress(0.0, text="Adding to the fleet...")
+    engines = data.groupby("engine_id")
+    for i, (eid, g) in enumerate(engines, 1):
+        records = [rec(r) for _, r in g.iterrows()]
+        with svc.lock:
+            new = [x for x in records if svc.hashes.get((x["engine_id"], x["cycle"])) != svc._hash(x)]
+            if any(x["cycle"] <= svc.last_cycle.get(int(eid), 0) for x in new):
+                svc.reset_engine("system", int(eid), "replaced by an upload", actor=name)
+                replaced.append(int(eid))
+                new = records
+            for x in new:
+                svc.ingest(x)
+            added += len(new)
+        bar.progress(i / len(engines), text=f"Adding engine {i} of {len(engines)} to the fleet...")
+    bar.empty()
+    return added, replaced
+
+
 def page_upload():
     st.subheader("Upload engine data")
     start = CFG.service.baseline_max_first_cycle
-    st.caption("Run your own engine records through the system. They go to a separate copy in memory: nothing is added to "
-               f"the fleet or its logs. Each engine's history must start by cycle {start} and include early, complete "
-               "cycles, or no RUL is shown for it.")
+    st.caption("Run your own engine records through the system. A file of one operating condition, run with the FD001 "
+               "model, is added to the fleet: Fleet overview, Review queue and Monitoring count it. Each engine's history "
+               f"must start by cycle {start} and include early, complete cycles, or no RUL is shown for it.")
     available = [n for n, path in MODELS.items() if path.exists()]
     with st.container(border=True, key="card_upload"):
         file = st.file_uploader(
@@ -756,8 +778,10 @@ def page_upload():
     changed = {k: v for k, v in live.thresholds.items() if v != getattr(live.b, k)}
     key = (hashlib.sha256(file.getvalue()).hexdigest(), name, tuple(sorted(changed.items())))
     if st.session_state.get("upload_result", (None,))[0] != key:          # widgets rerun the page: run a file once
-        st.session_state["upload_result"] = (key, *run_upload(data, b, changed))
-    _, rows, no_baseline = st.session_state["upload_result"]
+        result = run_upload(data, b, changed)
+        fleet = add_to_fleet(data, st.session_state["user"][0]) if name == "FD001" and not several else None
+        st.session_state["upload_result"] = (key, *result, fleet)
+    _, rows, no_baseline, fleet = st.session_state["upload_result"]
     threshold = changed.get("risk_lb", b.risk_lb)
 
     if no_baseline:                                                     # say of each engine what keeps its RUL back
@@ -781,6 +805,16 @@ def page_upload():
                                         why=["; ".join(explain(r.split(", "))) for r in latest.reasons]))
     ran = count(len(rows), "record")
     st.caption(f"{ran} run through the {name} model ({MODEL_NOTE[name]}). Latest result per engine.")
+    if fleet is None:
+        st.info("Not added to the fleet: it runs the FD001 model, which takes one operating condition only.",
+                icon=":material/info:")
+    else:
+        added, replaced = fleet
+        st.success(f"Added {count(added, 'record')} to the fleet." if added else "The fleet already holds these records.",
+                   icon=":material/check_circle:")
+        if replaced:
+            st.caption("Earlier readings were replaced for engine" + ("s " if len(replaced) > 1 else " ")
+                       + ", ".join(map(str, replaced[:10])) + ".")
     status_tiles("Engines", latest)
     table = pd.DataFrame({**result_columns(latest), "Why": latest.why})
     result_table(table)
@@ -908,7 +942,7 @@ def page_queue():
         cid = st.selectbox("Case", list(titles), format_func=titles.get)
         status = df.status[df.case_id == cid].iloc[0]
         # a closed case is not changed, and an overridden or referred one only by a safety officer
-        locked = status == "closed" or (status in PROTECTED and role != "safety_officer")
+        locked = status == "closed" or (status in PROTECTED and not is_allowed(role, "close_case"))
         may = {a: not locked and is_allowed(role, a) for a in (*ACTION_TO_STATUS, "override_recommendation")}
         note = st.text_input("Note", disabled=not any(may.values()))
         for col, (action, label, icon) in zip(st.columns(len(ACTIONS)), ACTIONS):
@@ -1116,10 +1150,6 @@ def walkthrough_store():
     return Walkthrough(RUNTIME / "walkthrough.json")
 
 
-def is_participant(name: str, role: str) -> bool:
-    return is_allowed(role, "walkthrough") or name in walkthrough_store().read()["assigned"]
-
-
 def choice(label: str, options, saved, key: str):
     """A select box that starts on the saved answer, or empty: no answer is suggested."""
     return st.selectbox(label, options, index=options.index(saved) if saved in options else None, key=key)
@@ -1133,7 +1163,10 @@ def save_answers(name: str, part: str, answers: dict):
 
 
 def participant_cards(name: str):
-    mine = walkthrough_store().read()["sessions"].get(name, {})
+    data = walkthrough_store().read()
+    if name in data["assigned"]:
+        st.info("You are asked to review the system: please answer the questions below.")
+    mine = data["sessions"].get(name, {})
     saved = sum(t in mine for t, *_ in TASKS)
     st.progress(saved / len(TASKS), text=f"{saved} of {len(TASKS)} tasks saved. Save before you open another page.")
     if done := st.session_state.pop("walk_done", None):
@@ -1209,11 +1242,11 @@ def facilitator_cards(name: str, role: str):
     store, svc = walkthrough_store(), fleet_service()
     data = store.read()
     with st.container(border=True, key="card_walk_assign"):
-        st.markdown("**Who is asked to review**  \nThey see the questions on this page. The `reviewer` account always does.")
+        st.markdown("**Who is asked to review**  \nEveryone can answer on this page; those chosen here are told they are asked to.")
         if done := st.session_state.pop("assigned", None):
             st.success(done)
         accounts = user_store().users()
-        others = sorted(u for u, v in accounts.items() if not is_allowed(v["role"], "walkthrough"))
+        others = sorted(u for u, v in accounts.items() if "walkthrough" not in PERMISSIONS.get(v["role"], ()))
         chosen = st.multiselect("Assign to", others, [u for u in data["assigned"] if u in others])
         if st.button("Save assignment", icon=":material/person_add:"):
             authorize(role, "assign_walkthrough", svc.audit, name)
@@ -1244,8 +1277,7 @@ def page_walkthrough():
     st.subheader("Walkthrough")
     st.caption("Try the system on six tasks and say what you would do. There are no right answers to guess: we are "
                "testing the screens, not you. Simulated data.")
-    if is_participant(name, role):
-        participant_cards(name)
+    participant_cards(name)
     if is_allowed(role, "assign_walkthrough"):
         facilitator_cards(name, role)
 
@@ -1305,14 +1337,12 @@ _name, _role = require_login()
 pages = [
     st.Page(page_overview, title="Fleet overview", icon=":material/dashboard:", default=True),
     st.Page(page_replay, title="Engine analysis", icon=":material/monitoring:", url_path="engine"),
+    st.Page(page_upload, title="Upload engine data", icon=":material/upload_file:", url_path="upload"),
     st.Page(page_queue, title="Review queue", icon=":material/assignment:", url_path="queue"),
     st.Page(page_monitoring, title="Monitoring", icon=":material/sensors:", url_path="monitoring"),
     st.Page(page_eval, title="Evaluation", icon=":material/verified:", url_path="evaluation"),
+    st.Page(page_walkthrough, title="Walkthrough", icon=":material/rate_review:", url_path="walkthrough"),
 ]
-if is_allowed(_role, "ingest"):
-    pages.insert(2, st.Page(page_upload, title="Upload engine data", icon=":material/upload_file:", url_path="upload"))
-if is_participant(_name, _role) or is_allowed(_role, "assign_walkthrough"):
-    pages.append(st.Page(page_walkthrough, title="Walkthrough", icon=":material/rate_review:", url_path="walkthrough"))
 page = st.navigation(pages, position="top")
 header(_name, _role)
 page.run()

@@ -22,7 +22,7 @@ from .artifact import Bundle
 from .audit import AuditLog
 from .config import CFG
 from .features import BASE_N, LAG, engineer, feature_names
-from .rbac import AccessDenied, authorize
+from .rbac import AccessDenied, authorize, is_allowed
 from .regimes import SETTINGS
 from .review import ReviewQueue
 from .state import Journal
@@ -33,7 +33,6 @@ UNAVAILABLE_TEXT = "RUL unavailable - inspection required"
 # a record this far past the engine's last accepted one is taken to be wrong: it is quarantined and changes nothing
 MAX_CYCLE_JUMP = 200
 MAX_TIME_JUMP_S = 365 * 86400
-RESET_ROLES = ("safety_officer",)       # who may make the service forget an engine's history
 # the values a gate threshold can sensibly take (the dashboard offers the same ranges)
 THRESHOLD_LIMITS = {"width_max": (1.0, CFG.data.rul_cap), "risk_lb": (0.0, CFG.data.rul_cap), "risk_persist": (1, 20)}
 LATENCY_KEEP = 10_000                   # latencies read back after a restart
@@ -281,7 +280,7 @@ class PdmService:
     def reset_engine(self, role: str, engine_id: int, reason: str, actor: str = "user"):
         """Forget one engine's history and sensor state, so that it is fed again from its first cycle: after a wrong
         record was accepted, or when an engine number starts a new life. Review cases and the audit log are kept."""
-        ok = role in RESET_ROLES or role == "system"      # the app itself, after a model update; no account has it
+        ok = role == "system" or is_allowed(role, "reset_engine")   # "system": the app itself; no account has it
         self.audit.log("access_granted" if ok else "access_denied", role=role, action="reset_engine", actor=actor,
                        target=f"engine:{engine_id}")
         if not ok:

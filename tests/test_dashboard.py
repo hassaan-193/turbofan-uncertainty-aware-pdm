@@ -14,7 +14,8 @@ from conftest import ROOT, make_record
 from pdm.audit import lock_folder
 from pdm.auth import UserStore
 from pdm.features import SENSORS
-from pdm.rbac import PERMISSIONS, is_allowed
+from pdm import rbac
+from pdm.rbac import PERMISSIONS
 
 PASSWORD = "test-only-password"
 CYCLES = 32     # the app gets only each test engine's first cycles: enough to reach the demonstration fleet's sensor
@@ -109,10 +110,10 @@ def button(at: AppTest, label: str):
 
 
 @pytest.mark.parametrize("role", list(PERMISSIONS))
-def test_every_page_loads_and_upload_is_offered_only_with_ingest(dashboard, role):
-    """SR-06: the upload page is there only for a role that may ingest."""
+def test_every_page_loads_for_every_role(dashboard, role):
+    """Every role sees every page; what it may change stays restricted (SR-06)."""
     at = login(dashboard, role)
-    assert ("Upload engine data" in pages(at)) == is_allowed(role, "ingest")
+    assert {"Upload engine data", "Walkthrough"} <= set(pages(at))
     for name in pages(at):
         open_page(at, name)
         assert not at.error and name in [s.value for s in at.subheader], name
@@ -137,6 +138,27 @@ def test_upload_says_why_there_is_no_estimate_and_counts_rejected_records(dashbo
     jumped[1] = "600"                                   # too far past cycle 11 to be real
     upload(at, "jump.csv", "\n".join([header, *history[:11], ",".join(jumped)]).encode())
     assert {m.label: m.value for m in at.metric}[":material/report: Invalid data"] == "1"
+
+
+def test_an_upload_is_counted_by_the_fleet_once(dashboard):
+    content = (ROOT / "samples" / "dummy_engine_900.csv").read_bytes().replace(b"\n900,", b"\n901,")      # 900 is used below
+    at = login(dashboard, "ml_engineer")
+    service = SERVERS[0][1]
+    before = service.counters["records"]
+    upload(at, "dummy.csv", content)
+    assert service.counters["records"] == before + 150 and service.last_cycle[901] == 150
+    upload(login(dashboard, "viewer"), "dummy.csv", content)            # the same file again adds nothing
+    assert service.counters["records"] == before + 150
+    header, *lines = content.decode().splitlines()
+    upload(login(dashboard, "viewer"), "other.csv", "\n".join([header, *lines[:20]]).replace(",100.0,", ",100.0,0", 1).encode())
+    assert service.last_cycle[901] in (20, 150)
+
+
+def test_with_open_access_every_user_may_act(dashboard, monkeypatch):
+    monkeypatch.setattr(rbac, "OPEN_ACCESS", True)
+    at = open_page(login(dashboard, "viewer"), "Review queue")
+    assert not any(button(at, a).disabled for a in ACTIONS)
+    assert not rbac.is_allowed("viewer", "override_fallback") and not rbac.is_allowed("nobody", "view")
 
 
 def test_review_queue_offers_what_the_role_may_do_and_speaks_in_words(dashboard):
@@ -174,9 +196,7 @@ def test_an_outcome_is_recorded_once(dashboard):
         assert said in [e.value for e in (*at.success, *at.error)]
 
 
-def test_walkthrough_is_offered_to_the_reviewer_and_to_whoever_is_assigned(dashboard):
-    assert "Walkthrough" not in pages(login(dashboard, "maintenance_engineer"))
-
+def test_walkthrough_is_assigned_answered_and_read_by_the_safety_officer(dashboard):
     lead = open_page(login(dashboard, "safety_officer"), "Walkthrough")
     lead.multiselect[0].set_value(["maintenance_engineer"])
     button(lead, "Save assignment").click()
