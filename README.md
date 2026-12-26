@@ -28,12 +28,28 @@ standalone model, a re-implemented published method and non-AI rules, then train
 
 ## Install (Python 3.12+; tested on 3.14.8, Windows 11, CPU only)
 
+Run these one at a time in the folder that holds this file:
+
 ```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+python --version
 ```
 
-Linux/macOS: replace `.venv\Scripts\python` with `.venv/bin/python`.
+It must show **3.12 or newer**. Then:
+
+```powershell
+python -m venv .venv --clear
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m scripts.create_users --demo
+.venv\Scripts\streamlit run app/dashboard.py
+```
+
+The first start takes about 2 minutes on a blank page. Every account's password is `password`.
+
+**Always start it with `.venv\Scripts\streamlit`, not just `streamlit`.** Plain `streamlit` can use an older Python on your
+PC, and the dashboard then stops with `TypeError: __cinit__() takes exactly 3 positional arguments`. If that happens,
+press `Ctrl+C` and run the commands above again.
+
+Linux/macOS: replace `.venv\Scripts\` with `.venv/bin/`.
 
 **Data note.** The C-MAPSS files of all four sets are included in `data/raw/`, so nothing needs downloading. They are NASA's
 C-MAPSS simulated turbofan data (Saxena, Goebel, Simon and Eklund, PHM 2008, <https://doi.org/10.1109/PHM.2008.4711414>).
