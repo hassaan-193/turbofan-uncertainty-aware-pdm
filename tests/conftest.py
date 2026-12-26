@@ -7,10 +7,17 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from pdm import rbac                           # noqa: E402
 from pdm.artifact import Bundle                # noqa: E402
 from pdm.data import label_test, label_train, load_fd001, raw_dir  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (raw_dir() / "train_FD001.txt").exists(), reason="FD001 not downloaded")
+
+
+@pytest.fixture(autouse=True)
+def restricted(monkeypatch):
+    """The tests of access control check the restrictions by role, which the app has switched off by default."""
+    monkeypatch.setattr(rbac, "OPEN_ACCESS", False)
 
 
 @pytest.fixture(scope="session")

@@ -63,6 +63,9 @@ The trained models and results are committed. Rebuilding them takes hours on a l
 .venv\Scripts\python -m scripts.exp_multi_faults          # E10 -> results/ (about 55 minutes; needs train_multi first)
 ```
 
+**Access:** every account may take every action (`OPEN_ACCESS = True` in `src/pdm/rbac.py`); log-in and the audit log stay.
+The roles named below apply with it set to `False`, which is how the SR-06 results were measured.
+
 The user names are `viewer`, `maintenance_engineer`, `data_engineer`, `ml_engineer`, `safety_officer` and `reviewer`
 (for the engineer walkthrough).
 `--demo` gives all six the password `password`, for local demonstration only; run `create_users` without it to choose your own.
